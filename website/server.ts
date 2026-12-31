@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import express from 'express';
+import { readFileSync } from 'fs';
 import http from 'http';
 import https from 'https';
 import path from 'path';
@@ -7,6 +8,14 @@ import { createServer as createViteServer } from 'vite';
 
 const PORT = 3000;
 const apiUrl = new URL(process.env.API_URL || 'http://localhost:5110');
+
+/** The address visitors use, such as https://bipmunk.example. Without the setting, as they asked for it. */
+const siteUrl = (req: express.Request) =>
+  process.env.SITE_URL?.replace(/\/+$/, '') ||
+  `${req.get('x-forwarded-proto')?.split(',')[0] || req.protocol}://${req.get('host') ?? ''}`.replace(
+    /[^\w.:/[\]-]/g,
+    ''
+  );
 
 async function startServer() {
   const app = express();
@@ -48,8 +57,19 @@ async function startServer() {
     req.pipe(upstream);
   });
 
-  // The admin pages are not linked from the site, so search engines should not list them either.
-  app.use('/admin', (_req, res, next) => {
+  app.get('/robots.txt', (req, res) => {
+    res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${siteUrl(req)}/sitemap.xml\n`);
+  });
+  app.get('/sitemap.xml', (req, res) => {
+    res
+      .type('application/xml')
+      .send(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${siteUrl(req)}/</loc></url></urlset>\n`
+      );
+  });
+
+  // Only the front page belongs in search results. The rest is for people who already have a link.
+  app.use(['/admin', '/forgot-password', '/reset-password'], (_req, res, next) => {
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     next();
   });
@@ -62,9 +82,11 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    const page = readFileSync(path.join(distPath, 'index.html'), 'utf8');
+    app.use(express.static(distPath, { index: false }));
     app.get('*', (req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
+      res.setHeader('Cache-Control', 'no-cache');
+      res.type('html').send(page.replaceAll('%SITE_URL%', siteUrl(req)));
     });
   }
 

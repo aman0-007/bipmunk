@@ -1,28 +1,44 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'theme.dart';
 
-/// The lime tile with the mark: a barcode line and a "b" with an eye.
+/// The mark on a tile: a barcode line and a "b" with an eye. Lime in the light theme, dark in the
+/// dark one.
 class AppIcon extends StatelessWidget {
   const AppIcon({super.key, required this.size});
 
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size.square(size), painter: _IconPainter());
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: switch (Theme.of(context).brightness) {
+      Brightness.light => const _IconPainter(tile: lime, mark: ink),
+      Brightness.dark => _IconPainter(
+        tile: Theme.of(context).colorScheme.surfaceContainer,
+        mark: lime,
+      ),
+    },
+  );
 }
 
 class _IconPainter extends CustomPainter {
+  const _IconPainter({required this.tile, required this.mark});
+
+  final Color tile;
+  final Color mark;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final tile = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.width * 0.24));
-    canvas.drawRRect(tile, Paint()..color = lime);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.width * 0.24)),
+      Paint()..color = tile,
+    );
     final scale = size.height * 0.55 / 96;
     canvas
       ..translate(size.width / 2 - 38.5 * scale, size.height / 2 - 48 * scale)
       ..scale(scale);
-    final dark = Paint()..color = ink;
+    final dark = Paint()..color = mark;
     canvas
       ..drawRRect(
         RRect.fromRectAndRadius(const Rect.fromLTWH(0, 0, 7, 96), const Radius.circular(3.5)),
@@ -37,11 +53,12 @@ class _IconPainter extends CustomPainter {
         dark,
       )
       ..drawCircle(const Offset(46, 65), 31, dark)
-      ..drawCircle(const Offset(54, 58), 6.5, Paint()..color = lime);
+      ..drawCircle(const Offset(54, 58), 6.5, Paint()..color = tile);
   }
 
   @override
-  bool shouldRepaint(_IconPainter oldDelegate) => false;
+  bool shouldRepaint(_IconPainter oldDelegate) =>
+      oldDelegate.tile != tile || oldDelegate.mark != mark;
 }
 
 enum BipMood { calm, singing, listening, happy }

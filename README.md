@@ -1,74 +1,229 @@
-# bipmunk
+<p align="center">
+  <img src="docs/brand/social-preview.png" alt="bipmunk. Scan, pay, walk out. Bip the chipmunk sings an exit pass to a chipmunk with a cap, who listens in a doorway." width="100%">
+</p>
 
-Scan as you shop, pay on your phone and show a pass at the door.
+<p align="center">
+  <strong>Shop without the till.</strong><br>
+  Scan as you shop, pay on your phone and show a pass at the door. Or let your phone sing it.
+</p>
 
-This repository holds the phone app, made with Flutter. The [`website`](website) folder holds the
-landing page and the store admin. Both use the
-[SwiftScan API](https://github.com/aman0-007/swiftscan_api).
+<p align="center">
+  <a href="https://github.com/aman0-007/swiftscan/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/aman0-007/swiftscan/ci.yml?branch=main&style=flat-square&label=tests" alt="Test status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-c6e04f?style=flat-square" alt="MIT licence"></a>
+  <a href="https://github.com/aman0-007/swiftscan/stargazers"><img src="https://img.shields.io/github/stars/aman0-007/swiftscan?style=flat-square&color=d96a33" alt="GitHub stars"></a>
+  <a href="https://github.com/aman0-007/swiftscan/issues"><img src="https://img.shields.io/github/issues/aman0-007/swiftscan?style=flat-square&color=8a5636" alt="Open issues"></a>
+  <a href="https://github.com/aman0-007/swiftscan/commits/main"><img src="https://img.shields.io/github/last-commit/aman0-007/swiftscan?style=flat-square&color=231a15" alt="Last commit"></a>
+</p>
 
-## The app
+<p align="center">
+  <a href="https://flutter.dev"><img src="https://img.shields.io/badge/Flutter-3.50-02569b?style=flat-square&logo=flutter&logoColor=white" alt="Flutter 3.50"></a>
+  <img src="https://img.shields.io/badge/Android-8%2B-3ddc84?style=flat-square&logo=android&logoColor=white" alt="Android 8 or newer">
+  <a href="https://pub.dev/packages/noctule"><img src="https://img.shields.io/badge/noctule-0.3-1e2147?style=flat-square&logo=dart&logoColor=white" alt="noctule 0.3"></a>
+  <a href="https://react.dev"><img src="https://img.shields.io/badge/React-19-231a15?style=flat-square&logo=react&logoColor=61dafb" alt="React 19"></a>
+  <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.8"></a>
+  <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4"></a>
+  <a href="https://github.com/aman0-007/swiftscan_api"><img src="https://img.shields.io/badge/API-.NET_10-512bd4?style=flat-square&logo=dotnet&logoColor=white" alt="API: .NET 10"></a>
+</p>
 
-Shoppers scan barcodes, pay, show their exit pass and look back at receipts. Staff and
-admins check exit passes at the door and cannot shop. Payments go through the API's test provider for now, so no real money moves.
+<p align="center">
+  <a href="https://github.com/aman0-007/swiftscan/releases"><strong>📱 Get the app</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#get-started"><strong>🐿️ Get started</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://aman0-007.github.io/swiftscan_api/"><strong>📖 API reference</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/aman0-007/swiftscan/issues/new"><strong>🐞 Report a bug</strong></a>
+</p>
 
-The app runs on Android 8 or newer.
+Bip is the chipmunk in the pictures. Chipmunks carry their shopping in their cheeks, and nobody has ever
+seen one stand in line.
 
-You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or newer and the API running.
+## Leave with a song
+
+<p align="center">
+  <img src="docs/images/door.gif" alt="On the website, Bip moves to the door and sings. The door hears the pass, shows a tick and the receipt prints. The second time the same pass is refused." width="100%">
+</p>
+<p align="center"><sub>The website lets you try it. The same pass works once, and never again.</sub></p>
+
+## On your phone
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/images/scan.png" alt="Scanning a barcode adds whole milk to the bag"></td>
+    <td width="25%"><img src="docs/images/pass.png" alt="The exit pass as a QR code"></td>
+    <td width="25%"><img src="docs/images/sound.png" alt="Bip sings the exit pass"></td>
+    <td width="25%"><img src="docs/images/receipt.png" alt="A receipt that looks like paper"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Scan</strong></td>
+    <td align="center"><strong>Show the pass</strong></td>
+    <td align="center"><strong>Or sing it</strong></td>
+    <td align="center"><strong>Keep the receipt</strong></td>
+  </tr>
+</table>
+
+<details>
+<summary><strong>See more screens</strong></summary>
+<br>
+<table>
+  <tr>
+    <td width="25%"><img src="docs/images/bag-dark.png" alt="The bag, in the dark theme"></td>
+    <td width="25%"><img src="docs/images/done-dark.png" alt="You can go, in the dark theme"></td>
+    <td width="25%"><img src="docs/images/door-dark.png" alt="The door listens for a pass, in the dark theme"></td>
+    <td width="25%"><img src="docs/images/door-ok-dark.png" alt="The door says let them go, in the dark theme"></td>
+  </tr>
+</table>
+<p align="center">
+  <img src="docs/images/website.png" alt="The website: feed Bip and watch the total add up" width="49%">
+  <img src="docs/images/website-dark.png" alt="The website in the dark theme" width="49%">
+</p>
+</details>
+
+## Contents
+
+[Features](#features) · [How it works](#how-it-works) · [Get started](#get-started) · [Settings](#settings) · [Passes by sound](#passes-by-sound) · [Releasing](#releasing) · [Project layout](#project-layout) · [Good to know](#good-to-know) · [Contributing](#contributing) · [Licence](#licence)
+
+## Features
+
+**For shoppers**
+
+- **Scan** a barcode with the camera, or type the number
+- **A bag that adds up** and stays put when you lose signal or close the app
+- **Never paid twice:** if the connection drops while you pay, the app picks up the same order
+- **Exit pass** as a QR code, or sent by sound
+- **Receipts** that look like paper, kept in one place
+- Light and dark, large text, and screen readers
+
+**For the store**
+
+- **Door check:** staff scan passes, or listen for one after another. Each pass works once
+- **Stock, orders, people and activity** in the website's admin pages, with refunds
+- **Password reset** by email
+
+## How it works
+
+```mermaid
+flowchart LR
+  App["Shopper's phone"] -- "order, pay, get a pass" --> API["SwiftScan API"]
+  App -. "QR code or sound" .-> Door["Door phone"]
+  Door -- "may this one leave?" --> API
+  Site["Website and admin"] --> API
+  API --> DB[("PostgreSQL")]
+```
+
+The door phone never decides by itself. The API checks that the order is paid and that the pass was not
+used before.
+
+## Get started
+
+You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or newer, Node.js 20 or newer and
+Docker.
+
+**1. Start the API**
 
 ```sh
+git clone https://github.com/aman0-007/swiftscan_api.git
+cd swiftscan_api
+cp .env.example .env        # fill in the secrets
+docker compose up -d --build
+docker compose --profile seed run --rm seeder
+```
+
+**2. Run the app**
+
+```sh
+git clone https://github.com/aman0-007/swiftscan.git
+cd swiftscan
 flutter pub get
 flutter run
 ```
 
-A debug build looks for the API at `http://10.0.2.2:5110`, which is your computer as seen from the
-Android emulator. For anything else, pass these settings:
+On an Android emulator the app finds the API by itself. For a real phone on a cable:
+
+```sh
+adb reverse tcp:5110 tcp:5110
+flutter run --dart-define=API_URL=http://localhost:5110
+```
+
+**3. Run the website**
+
+```sh
+cd website
+npm install
+cp .env.example .env
+npm run dev
+```
+
+It opens on port 3000, under `/proxy/3000/`. For production, run `npm run build` and then
+`NODE_ENV=production npm start`.
+
+The store admin is at `/admin`. Nothing on the page links to it: open the address, or tap the name in the
+footer five times. It is protected by the admin's sign-in, not by being hard to find.
+
+## Settings
+
+**The app**, passed with `--dart-define`:
 
 | Setting | Meaning |
 | --- | --- |
-| `API_URL` | Address of the API, for example `https://api.example.com`. Release builds need it, with https. |
+| `API_URL` | Address of the API. Release builds need it, with https. |
 | `TAX_RATE` | The same as `Pricing:TaxRate` in the API, for example `0.08`. Zero if left out. |
 
-```sh
-flutter run --dart-define=API_URL=http://192.168.1.20:5110
-```
+**The website**, in `website/.env`:
 
-Check your changes with `flutter analyze` and `flutter test`.
+| Setting | Meaning |
+| --- | --- |
+| `API_URL` | Address of the API. |
+| `SITE_URL` | Address of the website, for link previews and search engines. Without it, the address people ask for is used. |
+| `VITE_API_BASE_URL` | Only to call the API straight from the browser. |
+| `VITE_APP_REPO` | The GitHub repository whose newest release holds the app. |
 
-### Passes by sound
+Reset emails are sent by the API and link to the website's `/reset-password`. Set `WEBSITE_URL` and the
+`EMAIL_` values in the API's `.env`.
 
-A shopper can also send the exit pass by sound, with [noctule](https://pub.dev/packages/noctule). The
-door's phone hears it, and the API decides whether the order may leave, so a pass works once whether it
-is scanned or heard. It needs the microphone, and phones held within about 20 cm. The QR code always
-stays available, and iPhones only show that.
+## Passes by sound
+
+Sound comes from the [noctule](https://pub.dev/packages/noctule) package.
+
+- Both phones need Android 8 or newer, and the shopper and the door each allow the microphone.
+- Hold the phones within about 20 cm. A noisy shop or a thick case can get in the way.
+- iPhones show only the QR code, because noctule has no iPhone version yet.
 
 Before you publish the app, try it with your own phones at the real door, and mention the microphone in
 your privacy policy.
 
-### Where things are
+## Releasing
 
-| Folder | What it holds |
-| --- | --- |
-| `lib/data` | The API, the session, the bag and paying |
-| `lib/pages` | One file for each part of the app |
-| `lib/ui` | Colours, type, the logo and shared pieces |
+GitHub builds a new APK whenever a change to the app reaches `main`, and publishes it as a release. A
+change to the website or the docs does not. The website always offers the newest release.
 
-## Releasing for Android
+Set it up once:
 
-The download button on the website offers the APK of the latest GitHub release.
-
-1. Make a signing key once, and keep it safe. Updates only install over an app signed with the same
-   key.
+1. Make a signing key, and keep it safe. Updates only install over an app signed with the same key.
 
    ```sh
    keytool -genkeypair -v -keystore release.jks -alias bipmunk -keyalg RSA -keysize 2048 -validity 10000
    ```
 
 2. In the repository settings, under Secrets and variables, Actions, add:
-   - the variable `API_URL`, and `TAX_RATE` if you use it
-   - the secrets `ANDROID_KEYSTORE` (from `base64 -w0 release.jks`) and `ANDROID_KEYSTORE_PASSWORD`
-3. Raise `version` in `pubspec.yaml`, then push a matching tag, such as `v1.0.0`.
 
-To build on your own computer, put `release.jks` in `android` and create `android/key.properties`:
+   | Kind | Name | Value |
+   | --- | --- | --- |
+   | Variable | `API_URL` | Address of your API, with https |
+   | Variable | `TAX_RATE` | Only if you use it |
+   | Secret | `ANDROID_KEYSTORE` | What `base64 -w0 release.jks` prints |
+   | Secret | `ANDROID_KEYSTORE_PASSWORD` | The password of the key |
+
+3. Under Actions, choose **Release the app** and **Run workflow** for the first one.
+
+Until these are set, no release is made and the website says that the app is coming soon. The first two
+numbers of a version come from `pubspec.yaml`, and GitHub counts the last one up.
+
+<details>
+<summary><strong>Build it on your own computer</strong></summary>
+<br>
+
+Put `release.jks` in `android` and create `android/key.properties`:
 
 ```properties
 storeFile=release.jks
@@ -81,22 +236,32 @@ keyPassword=...
 flutter build apk --release --dart-define=API_URL=https://api.example.com
 ```
 
-## The website
+</details>
 
-You need Node.js 20 or newer.
+## Project layout
 
-```sh
-cd website
-npm install
-cp .env.example .env
-npm run dev
-```
+| Folder | What it holds |
+| --- | --- |
+| `lib/data` | The API, the session, the bag, paying and sound |
+| `lib/pages` | One file for each part of the app |
+| `lib/ui` | Colours, type, the logo and shared pieces |
+| `test` | App tests, with a stand-in for the store, the camera and the sound |
+| `website` | Landing page, password reset and the store admin |
+| [`docs`](docs/README.md) | Logos, chipmunks, screens and store pictures |
 
-It opens on port 3000. The dev server is set up to sit behind a `/proxy/3000/` address. For
-production, run `npm run build` and then `NODE_ENV=production npm start`.
+The API has [its own repository](https://github.com/aman0-007/swiftscan_api).
 
-The store admin is at `/admin`. Nothing on the page links to it: open the address, or tap the name
-in the footer five times. It is protected by the admin's sign-in, not by being hard to find.
+## Good to know
 
-Reset emails link to `/reset-password`. They are sent by the API, so set `WEBSITE_URL` and the
-`EMAIL_` values in the API's `.env`.
+- **No real money moves yet.** Payments go through the API's test provider.
+- **Staff and admins cannot shop.** They get the door check in the same app.
+- **Sound is new.** Keep the QR code ready.
+
+## Contributing
+
+Bug reports, ideas and fixes are welcome. [How to help](CONTRIBUTING.md).
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). **The name, the logo and the chipmunks are not part of it**,
+so please use your own in your own app. [What you may do with them](NOTICE.md).

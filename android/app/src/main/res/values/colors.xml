@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="background">#FFFFFF</color>
-    <color name="lime">#C6E04F</color>
+    <!-- The app icon: a dark mark on lime -->
+    <color name="icon_tile">#C6E04F</color>
+    <color name="icon_mark">#231A15</color>
 </resources>

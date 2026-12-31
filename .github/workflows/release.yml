@@ -1,14 +1,28 @@
-name: Release
+name: Release the app
 
+# Only when the app itself changes. The website always offers the newest release, so it follows by
+# itself. Run it by hand to publish for any other reason, such as a new API address.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'assets/**'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+# One after another, so that the newest version is also the last one published.
+concurrency:
+  group: release
+
 jobs:
   android:
+    name: Android
     runs-on: ubuntu-latest
     env:
       API_URL: ${{ vars.API_URL }}
@@ -16,30 +30,48 @@ jobs:
       KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
       KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Check the settings
+      # Without them the app would reach no store, or could not update an installed one.
+      - name: Look for the settings
+        id: settings
         run: |
+          missing=
           for name in API_URL KEYSTORE KEYSTORE_PASSWORD; do
-            [ -n "${!name}" ] || { echo "::error::$name is not set. See the README."; exit 1; }
+            [ -n "${!name}" ] || missing="$missing $name"
           done
+          if [ -n "$missing" ]; then
+            echo "::warning::No release was made. Not set yet:$missing. See Releasing in the README."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.settings.outputs.ready
 
       - uses: actions/setup-java@v4
+        if: steps.settings.outputs.ready
         with:
           distribution: temurin
           java-version: 21
 
       - uses: subosito/flutter-action@v2
+        if: steps.settings.outputs.ready
         with:
           flutter-version: 3.50.4
           cache: true
 
-      - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
-
-      - name: Build
+      - name: Test
+        if: steps.settings.outputs.ready
         run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      # 1.0 in pubspec.yaml and run 12 make version 1.0.12, so each release is newer than the last.
+      - name: Build
+        if: steps.settings.outputs.ready
+        run: |
+          version=$(sed -nE 's/^version: ([0-9]+\.[0-9]+)\..*/\1/p' pubspec.yaml).$GITHUB_RUN_NUMBER
+          echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "$KEYSTORE" | base64 -d > android/release.jks
           cat > android/key.properties <<END
           storeFile=release.jks
@@ -48,10 +80,14 @@ jobs:
           keyPassword=$KEYSTORE_PASSWORD
           END
           flutter build apk --release --target-platform android-arm64,android-arm \
+            --build-name="$version" --build-number="$GITHUB_RUN_NUMBER" \
             --dart-define=API_URL="$API_URL" --dart-define=TAX_RATE="$TAX_RATE"
           mv build/app/outputs/flutter-apk/app-release.apk bipmunk.apk
 
       - name: Publish
-        run: gh release create "$GITHUB_REF_NAME" bipmunk.apk --title "$GITHUB_REF_NAME" --generate-notes
+        if: steps.settings.outputs.ready
+        run: |
+          gh release create "v$VERSION" bipmunk.apk --target "$GITHUB_SHA" --title "bipmunk $VERSION" \
+            --generate-notes --latest
         env:
           GH_TOKEN: ${{ github.token }}
