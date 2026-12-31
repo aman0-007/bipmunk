@@ -1,6 +1,8 @@
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:bipmunk/data/api.dart';
 import 'package:bipmunk/data/models.dart';
+import 'package:bipmunk/data/settings.dart';
+import 'package:bipmunk/pages/auth.dart';
 import 'package:bipmunk/pages/door.dart';
 import 'package:bipmunk/ui/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -10,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_camera.dart';
 import 'fake_sound.dart';
@@ -84,6 +87,95 @@ void main() {
     expect(find.text(r'2 × ₹3.49'), findsOne);
     expect(find.text('Thank you!'), findsOne);
     expect(app.bag.count, 0);
+  });
+
+  testWidgets('the first time, the app shows how it works', (tester) async {
+    final app = await TestApp.create(isFirstTime: true);
+    await open(tester, app);
+    expect(find.text('Scan as you shop'), findsOne);
+    await press(tester, 'Next');
+    expect(find.text('Pay on your phone'), findsOne);
+    await tester.binding.handlePopRoute();
+    await settle(tester);
+    expect(find.text('Scan as you shop'), findsOne);
+    await press(tester, 'Next');
+    await press(tester, 'Next');
+    await press(tester, 'Get started');
+    expect(find.text('Scan, pay,\nwalk out.'), findsOne);
+
+    // Not again.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(app.widget());
+    await settle(tester);
+    expect(find.text('Scan, pay,\nwalk out.'), findsOne);
+  });
+
+  testWidgets('the introduction can be skipped, and is not for people with an account', (
+    tester,
+  ) async {
+    await open(tester, await TestApp.create(isFirstTime: true));
+    await press(tester, 'Skip');
+    expect(find.text('Scan, pay,\nwalk out.'), findsOne);
+
+    await tester.pumpWidget(const SizedBox());
+    final app = await TestApp.create(isFirstTime: true, signedInAs: 'shopper@example.com');
+    await open(tester, app);
+    expect(find.byTooltip('Type the barcode'), findsOne);
+    expect(app.settings.hasSeenIntro, isTrue);
+  });
+
+  testWidgets('signing in and registering do not pile up', (tester) async {
+    await open(tester, await TestApp.create());
+    await press(tester, 'Sign in');
+    await fill(tester, 'Email', 'new@example.com');
+    for (var i = 0; i < 3; i++) {
+      await press(tester, 'Create an account');
+      expect(find.byType(RegisterPage, skipOffstage: false), findsOne);
+      expect(find.byType(LoginPage, skipOffstage: false), findsNothing);
+      await press(tester, 'I already have an account');
+      expect(find.byType(LoginPage, skipOffstage: false), findsOne);
+    }
+    expect(find.text('new@example.com'), findsOne);
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    expect(find.text('Scan, pay,\nwalk out.'), findsOne);
+  });
+
+  testWidgets('the pages before signing in fit with large text', (tester) async {
+    for (final page in ['/intro', '/', '/login', '/register', '/forgot-password']) {
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, await TestApp.create(), start: page, text: 2);
+      expect(tester.takeException(), isNull, reason: page);
+    }
+
+    // Also when signing in is the first page, as after signing out.
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, await TestApp.create(), start: '/login');
+    await press(tester, 'Create an account');
+    await press(tester, 'I already have an account');
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    expect(find.text('Scan, pay,\nwalk out.'), findsOne);
+  });
+
+  testWidgets('the theme can be chosen and is remembered', (tester) async {
+    final app = await TestApp.create(signedInAs: 'shopper@example.com');
+    Brightness brightness() => Theme.of(tester.element(find.text('Theme'))).brightness;
+    await open(tester, app, start: '/account');
+    expect(brightness(), Brightness.light);
+    expect(find.text('Development version'), findsOne);
+
+    await press(tester, 'Dark');
+    expect(brightness(), Brightness.dark);
+    expect(Settings(await SharedPreferences.getInstance()).theme, ThemeMode.dark);
+
+    // The phone changes, the choice stays. Until it follows the phone again.
+    await press(tester, 'Light');
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await settle(tester);
+    expect(brightness(), Brightness.light);
+    await press(tester, 'System');
+    expect(brightness(), Brightness.dark);
   });
 
   testWidgets('a barcode in front of the camera is added once', (tester) async {

@@ -56,6 +56,7 @@ class _AuthPage extends StatelessWidget {
     required this.action,
     required this.onSubmit,
     this.after,
+    this.hasBip = false,
     required this.fields,
   });
 
@@ -64,12 +65,14 @@ class _AuthPage extends StatelessWidget {
   final String action;
   final Future<void> Function() onSubmit;
   final Widget? after;
+  final bool hasBip;
   final List<Widget> Function(VoidCallback submit) fields;
 
   @override
   Widget build(BuildContext context) => AppPage(
     title: title,
     onBack: () => _back(context),
+    end: hasBip ? const _DiscreetBip() : null,
     child: SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
       child: ActionForm(
@@ -80,6 +83,29 @@ class _AuthPage extends StatelessWidget {
           if (intro != null) Text(intro!, style: TextStyle(color: context.colors.onSurfaceVariant)),
           ...fields(submit),
         ],
+      ),
+    ),
+  );
+}
+
+/// Bip closes his eyes while a password is typed.
+class _DiscreetBip extends StatelessWidget {
+  const _DiscreetBip();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 12),
+    child: ExcludeSemantics(
+      child: ListenableBuilder(
+        listenable: FocusManager.instance,
+        builder: (_, _) {
+          final field = FocusManager.instance.primaryFocus?.context
+              ?.findAncestorStateOfType<EditableTextState>();
+          return Bip(
+            size: 64,
+            mood: field?.widget.obscureText ?? false ? BipMood.happy : BipMood.listening,
+          );
+        },
       ),
     ),
   );
@@ -109,6 +135,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) => _AuthPage(
     title: 'Sign in',
     action: 'Sign in',
+    hasBip: true,
     // The router opens the right first page as soon as there is a session.
     onSubmit: () => context.api.login(_email.text, _password.text),
     fields: (submit) => [
@@ -126,7 +153,8 @@ class _LoginPageState extends State<LoginPage> {
         AppButton(
           'Create an account',
           look: Look.quiet,
-          onPressed: () => context.push('/register'),
+          // In place of this page, so that going back and forth does not pile up pages.
+          onPressed: () => context.pushReplacement('/register', extra: _email.text),
         ),
       ],
     ),
@@ -134,14 +162,16 @@ class _LoginPageState extends State<LoginPage> {
 }
 
 class RegisterPage extends StatefulWidget {
-  const RegisterPage({super.key});
+  const RegisterPage({super.key, this.email});
+
+  final String? email;
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
 }
 
 class _RegisterPageState extends State<RegisterPage> {
-  final _email = TextEditingController();
+  late final _email = TextEditingController(text: widget.email);
   final _password = TextEditingController();
 
   @override
@@ -170,6 +200,7 @@ class _RegisterPageState extends State<RegisterPage> {
   Widget build(BuildContext context) => _AuthPage(
     title: 'Create an account',
     action: 'Create account',
+    hasBip: true,
     onSubmit: _submit,
     fields: (submit) => [
       EmailField(controller: _email),
@@ -180,7 +211,7 @@ class _RegisterPageState extends State<RegisterPage> {
       child: AppButton(
         'I already have an account',
         look: Look.quiet,
-        onPressed: () => context.push('/login', extra: _email.text),
+        onPressed: () => context.pushReplacement('/login', extra: _email.text),
       ),
     ),
   );

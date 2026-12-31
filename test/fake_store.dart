@@ -4,6 +4,7 @@ import 'package:bipmunk/app.dart';
 import 'package:bipmunk/data/api.dart';
 import 'package:bipmunk/data/bag.dart';
 import 'package:bipmunk/data/session.dart';
+import 'package:bipmunk/data/settings.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -325,21 +326,28 @@ class FakeStore {
 
 /// The app's own parts, connected to a [FakeStore].
 class TestApp {
-  TestApp._(this.store, this.api, this.bag);
+  TestApp._(this.store, this.api, this.bag, this.settings);
 
   final FakeStore store;
   final Api api;
   final Bag bag;
+  final Settings settings;
 
-  static Future<TestApp> create({String? signedInAs, Map<String, Object> saved = const {}}) async {
+  static Future<TestApp> create({
+    String? signedInAs,
+    bool isFirstTime = false,
+    Map<String, Object> saved = const {},
+  }) async {
     FlutterSecureStorage.setMockInitialValues({});
-    SharedPreferences.setMockInitialValues(saved);
+    SharedPreferences.setMockInitialValues({if (!isFirstTime) 'intro_seen': true, ...saved});
     final store = FakeStore();
     final session = Session();
     if (signedInAs != null) await session.save(store.tokens(signedInAs));
     final api = Api(session, client: store.client, baseUrl: 'https://store.test');
-    return TestApp._(store, api, Bag(api, await SharedPreferences.getInstance(), taxRate: 0));
+    final storage = await SharedPreferences.getInstance();
+    return TestApp._(store, api, Bag(api, storage, taxRate: 0), Settings(storage));
   }
 
-  BipmunkApp widget({String start = '/'}) => BipmunkApp(api: api, bag: bag, start: start);
+  BipmunkApp widget({String start = '/'}) =>
+      BipmunkApp(api: api, bag: bag, settings: settings, start: start);
 }

@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'data/api.dart';
 import 'data/bag.dart';
 import 'data/models.dart';
+import 'data/settings.dart';
 import 'pages/account.dart';
 import 'pages/activity.dart';
 import 'pages/auth.dart';
 import 'pages/bag.dart';
 import 'pages/dashboard.dart';
 import 'pages/door.dart';
+import 'pages/intro.dart';
 import 'pages/orders.dart';
 import 'pages/pass.dart';
 import 'pages/pay.dart';
@@ -23,12 +25,19 @@ import 'pages/tabs.dart';
 import 'ui/theme.dart';
 import 'ui/widgets.dart';
 
-/// Gives every page the API and the bag.
+/// Gives every page the API, the bag and the settings.
 class AppScope extends InheritedWidget {
-  const AppScope({super.key, required this.api, required this.bag, required super.child});
+  const AppScope({
+    super.key,
+    required this.api,
+    required this.bag,
+    required this.settings,
+    required super.child,
+  });
 
   final Api api;
   final Bag bag;
+  final Settings settings;
 
   static AppScope of(BuildContext context) => context.getInheritedWidgetOfExactType<AppScope>()!;
 
@@ -39,6 +48,7 @@ class AppScope extends InheritedWidget {
 extension AppScopeShortcuts on BuildContext {
   Api get api => AppScope.of(this).api;
   Bag get bag => AppScope.of(this).bag;
+  Settings get settings => AppScope.of(this).settings;
   bool get isAdmin => api.session.user?.isAdmin ?? false;
 }
 
@@ -49,10 +59,17 @@ String homeOf(User user) => switch (user.role) {
 };
 
 class BipmunkApp extends StatefulWidget {
-  const BipmunkApp({super.key, required this.api, required this.bag, this.start = '/'});
+  const BipmunkApp({
+    super.key,
+    required this.api,
+    required this.bag,
+    required this.settings,
+    this.start = '/',
+  });
 
   final Api api;
   final Bag bag;
+  final Settings settings;
   final String start;
 
   @override
@@ -60,7 +77,7 @@ class BipmunkApp extends StatefulWidget {
 }
 
 class _BipmunkAppState extends State<BipmunkApp> {
-  static const _signedOutPages = {'/', '/login', '/register', '/forgot-password'};
+  static const _signedOutPages = {'/', '/intro', '/login', '/register', '/forgot-password'};
 
   /// Staff and admins check passes; only shoppers can shop. The API has the same rule.
   static const _staffPages = {'/door', '/products', '/account', '/account/password'};
@@ -91,11 +108,15 @@ class _BipmunkAppState extends State<BipmunkApp> {
     redirect: _redirect,
     routes: [
       GoRoute(path: '/', builder: (_, _) => const WelcomePage()),
+      GoRoute(path: '/intro', builder: (_, _) => const IntroPage()),
       GoRoute(
         path: '/login',
         builder: (_, state) => LoginPage(email: state.extra as String?),
       ),
-      GoRoute(path: '/register', builder: (_, _) => const RegisterPage()),
+      GoRoute(
+        path: '/register',
+        builder: (_, state) => RegisterPage(email: state.extra as String?),
+      ),
       GoRoute(path: '/forgot-password', builder: (_, _) => const ForgotPasswordPage()),
       GoRoute(
         path: '/reset-password',
@@ -168,7 +189,11 @@ class _BipmunkAppState extends State<BipmunkApp> {
     final user = widget.api.session.user;
     final path = state.uri.path;
     if (path == '/reset-password') return null;
-    if (user == null) return _signedOutPages.contains(path) ? null : '/login';
+    if (user == null) {
+      if (path == '/' && !widget.settings.hasSeenIntro) return '/intro';
+      return _signedOutPages.contains(path) ? null : '/login';
+    }
+    widget.settings.finishIntro(); // Whoever has an account knows how it works.
     return _mayOpen(user, path) ? null : homeOf(user);
   }
 
@@ -182,18 +207,23 @@ class _BipmunkAppState extends State<BipmunkApp> {
   Widget build(BuildContext context) => AppScope(
     api: widget.api,
     bag: widget.bag,
-    child: MaterialApp.router(
-      title: 'bipmunk',
-      debugShowCheckedModeBanner: false,
-      theme: appTheme(Brightness.light),
-      darkTheme: appTheme(Brightness.dark),
-      routerConfig: _router,
-      // Keeps the phone's status icons readable; pages with the camera at the top set their own.
-      builder: (context, child) => AnnotatedRegion(
-        value: Theme.of(context).brightness == Brightness.dark
-            ? SystemUiOverlayStyle.light
-            : SystemUiOverlayStyle.dark,
-        child: child!,
+    settings: widget.settings,
+    child: ListenableBuilder(
+      listenable: widget.settings,
+      builder: (_, _) => MaterialApp.router(
+        title: 'bipmunk',
+        debugShowCheckedModeBanner: false,
+        theme: appTheme(Brightness.light),
+        darkTheme: appTheme(Brightness.dark),
+        themeMode: widget.settings.theme,
+        routerConfig: _router,
+        // Keeps the phone's status icons readable; pages with the camera at the top set their own.
+        builder: (context, child) => AnnotatedRegion(
+          value: Theme.of(context).brightness == Brightness.dark
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark,
+          child: child!,
+        ),
       ),
     ),
   );

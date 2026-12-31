@@ -85,7 +85,7 @@ jobs:
           END
           flutter build apk --release --target-platform android-arm64 \
             --build-name="$version" --build-number="$GITHUB_RUN_NUMBER" \
-            --dart-define=API_URL="$API_URL" --dart-define=TAX_RATE="$TAX_RATE"
+            --dart-define=APP_VERSION="$version" --dart-define=API_URL="$API_URL" --dart-define=TAX_RATE="$TAX_RATE"
           mv build/app/outputs/flutter-apk/app-release.apk bipmunk.apk
 
       - name: Publish

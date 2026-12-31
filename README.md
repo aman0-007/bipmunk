@@ -128,7 +128,7 @@ If neither works, staff can type the code.
 - **Never paid twice:** if the connection drops while you pay, the app picks up the same order
 - **Exit pass** as a QR code, or sent by sound
 - **Receipts** that look like paper, kept in one place
-- Light and dark, large text, and screen readers
+- Light, dark or like the phone, large text, and screen readers
 
 **For the store**
 
