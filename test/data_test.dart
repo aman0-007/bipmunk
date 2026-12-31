@@ -197,7 +197,7 @@ void main() {
     expect(day(DateTime(2026, 3, 5), now: now), 'Thursday');
     expect(day(DateTime(2026, 2, 1), now: now), '1 February');
     expect(day(DateTime(2025, 2, 1), now: now), '1 February 2025');
-    expect(money(123456), r'$1,234.56');
+    expect(money(12345678), '₹1,23,456.78');
     expect(things(1), '1 thing');
   });
 }

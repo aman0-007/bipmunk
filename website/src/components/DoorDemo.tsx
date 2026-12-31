@@ -10,13 +10,12 @@ const NEAREST_CM = 5;
 const REACH_CM = 20;
 const SINGING_MS = 1300;
 
-// Prices are in cents, so sums stay exact.
 const BOUGHT = [
-  { name: 'Oat milk', cents: 240 },
-  { name: 'Sourdough', cents: 380 },
-  { name: 'Red apple', cents: 65 },
+  { name: 'Oat milk', rupees: 280 },
+  { name: 'Sourdough', rupees: 180 },
+  { name: 'Red apple', rupees: 25 },
 ];
-const TOTAL = money(BOUGHT.reduce((sum, { cents }) => sum + cents, 0) / 100);
+const TOTAL = money(BOUGHT.reduce((sum, { rupees }) => sum + rupees, 0));
 
 type Answer = 'accepted' | 'used';
 
@@ -40,10 +39,10 @@ const Receipt: React.FC = () => (
   <div className="animate-print border-x border-b border-line bg-[#fffdf6] px-5 pt-5 pb-6 font-mono text-[15px] text-onlime">
     <p className="text-center font-bold">bipmunk</p>
     <ul className="mt-3 border-y border-dashed border-onlime/50 py-3">
-      {BOUGHT.map(({ name, cents }) => (
+      {BOUGHT.map(({ name, rupees }) => (
         <li key={name} className="flex justify-between">
           <span>{name}</span>
-          <span>{money(cents / 100)}</span>
+          <span>{money(rupees)}</span>
         </li>
       ))}
     </ul>

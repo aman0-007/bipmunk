@@ -11,7 +11,7 @@ class User {
   bool get isStaff => role != UserRole.shopper;
 }
 
-/// Amounts are kept in whole cents, so adding them up is always exact.
+/// Amounts are kept in whole paise, so adding them up is always exact.
 int _cents(Object? amount) => ((amount as num) * 100).round();
 
 DateTime? _date(Object? value) => value == null ? null : DateTime.parse(value as String).toLocal();

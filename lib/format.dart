@@ -1,8 +1,8 @@
 import 'package:intl/intl.dart';
 
-final _usd = NumberFormat.simpleCurrency(locale: 'en_US');
+final _rupees = NumberFormat.currency(locale: 'en_IN', symbol: '₹');
 
-String money(int cents) => _usd.format(cents / 100);
+String money(int paise) => _rupees.format(paise / 100);
 
 String things(int count) => '$count ${count == 1 ? 'thing' : 'things'}';
 

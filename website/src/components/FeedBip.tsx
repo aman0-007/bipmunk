@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { money } from '../lib/format';
 import { Button } from './ui';
 
-// Sample goods. Prices are in cents, so sums stay exact.
-const SHELF: { name: string; cents: number; picture: React.ReactNode }[] = [
+// Sample goods, with prices in whole rupees.
+const SHELF: { name: string; rupees: number; picture: React.ReactNode }[] = [
   {
     name: 'Oat milk',
-    cents: 240,
+    rupees: 280,
     picture: (
       <>
         <path d="M20 22 27 8h16l7 14v34a3 3 0 0 1-3 3H23a3 3 0 0 1-3-3z" fill="#8e9aa3" />
@@ -17,7 +16,7 @@ const SHELF: { name: string; cents: number; picture: React.ReactNode }[] = [
   },
   {
     name: 'Red apple',
-    cents: 65,
+    rupees: 25,
     picture: (
       <>
         <path
@@ -30,7 +29,7 @@ const SHELF: { name: string; cents: number; picture: React.ReactNode }[] = [
   },
   {
     name: 'Sourdough',
-    cents: 380,
+    rupees: 180,
     picture: (
       <>
         <path d="M6 45c0-16 13-25 29-25s29 9 29 25c0 9-5 14-12 14H18C11 59 6 54 6 45z" fill="#b98a55" />
@@ -45,7 +44,7 @@ const SHELF: { name: string; cents: number; picture: React.ReactNode }[] = [
   },
   {
     name: 'Cheese',
-    cents: 425,
+    rupees: 145,
     picture: (
       <>
         <path d="M6 36 48 16c10 2 16 10 16 20z" fill="#f0cd6b" />
@@ -60,7 +59,7 @@ const SHELF: { name: string; cents: number; picture: React.ReactNode }[] = [
   },
   {
     name: 'Avocado',
-    cents: 150,
+    rupees: 90,
     picture: (
       <>
         <path d="M35 6c9 0 10 12 14 20 3 6 5 9 5 15a19 18 0 0 1-38 0c0-6 2-9 5-15C25 18 26 6 35 6z" fill="#5f7a3a" />
@@ -71,7 +70,7 @@ const SHELF: { name: string; cents: number; picture: React.ReactNode }[] = [
   },
 ];
 
-const dollars = (cents: number) => money(cents / 100);
+const price = (rupees: number) => `₹${rupees}`;
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Bip with cheeks that fill up. `fullness` goes from 0 to 1. */
@@ -151,7 +150,7 @@ export const FeedBip: React.FC = () => {
     return () => window.removeEventListener('pointermove', follow);
   }, []);
 
-  const total = eaten.reduce((sum, index) => sum + SHELF[index].cents, 0);
+  const total = eaten.reduce((sum, index) => sum + SHELF[index].rupees, 0);
   const last = eaten.length ? SHELF[eaten[eaten.length - 1]] : undefined;
   const isFull = eaten.length === SHELF.length;
 
@@ -197,13 +196,13 @@ export const FeedBip: React.FC = () => {
       </div>
 
       <ul className="mt-4 flex border-b-2 border-ink">
-        {SHELF.map(({ name, cents, picture }, index) => {
+        {SHELF.map(({ name, rupees, picture }, index) => {
           const isGone = eaten.includes(index);
           return (
             <li key={name} className="flex-1">
               <button
                 type="button"
-                aria-label={`Scan ${name.toLowerCase()}, ${dollars(cents)}`}
+                aria-label={`Scan ${name.toLowerCase()}, ${price(rupees)}`}
                 aria-disabled={isGone}
                 onClick={(event) => feed(index, event.currentTarget)}
                 className="group relative w-full rounded-t-2xl px-1.5 pt-3 hover:z-10"
@@ -223,9 +222,9 @@ export const FeedBip: React.FC = () => {
         })}
       </ul>
       <ul aria-hidden="true" className="mt-2 flex text-[15px] text-muted">
-        {SHELF.map(({ name, cents }, index) => (
+        {SHELF.map(({ name, rupees }, index) => (
           <li key={name} className={`flex-1 ${eaten.includes(index) ? 'line-through' : ''}`}>
-            {dollars(cents)}
+            {price(rupees)}
           </li>
         ))}
       </ul>
@@ -235,8 +234,8 @@ export const FeedBip: React.FC = () => {
           {!last
             ? 'Bip is hungry. Tap something.'
             : isFull
-              ? `${eaten.length} things, ${dollars(total)}. No till needed.`
-              : `${last.name} in. Total ${dollars(total)}`}
+              ? `${eaten.length} things, ${price(total)}. No till needed.`
+              : `${last.name} in. Total ${price(total)}`}
         </p>
         {isFull && (
           <Button look="quiet" className="mt-1" onClick={() => setEaten([])}>

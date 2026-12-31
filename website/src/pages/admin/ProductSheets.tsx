@@ -139,7 +139,7 @@ export const ProductSheet: React.FC<SheetProps & { product?: Product }> = ({
         />
         <div className="grid grid-cols-2 gap-3">
           <Field
-            label="Price ($)"
+            label="Price (₹)"
             type="number"
             inputMode="decimal"
             min={0}

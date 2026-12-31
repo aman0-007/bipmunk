@@ -72,12 +72,12 @@ void main() {
     await press(tester, 'View bag (2)');
     await press(tester, 'Pay');
     expect(find.text('No real money moves yet'), findsOne);
-    await press(tester, r'Pay $6.98');
+    await press(tester, r'Pay ₹6.98');
     expect(find.text('Paid. Off you go.'), findsOne);
     expect(find.byType(QrImageView), findsOne);
 
     await press(tester, 'See receipt');
-    expect(find.text(r'2 × $3.49'), findsOne);
+    expect(find.text(r'2 × ₹3.49'), findsOne);
     expect(find.text('Thank you!'), findsOne);
     expect(app.bag.count, 0);
   });
@@ -120,9 +120,9 @@ void main() {
     app.store.taxRate = 0.1;
     await open(tester, app, start: '/bag');
     await press(tester, 'Pay');
-    await press(tester, r'Pay $3.49');
-    expect(find.textContaining(r'The total changed from $3.49'), findsOne);
-    await press(tester, r'Pay $3.84');
+    await press(tester, r'Pay ₹3.49');
+    expect(find.textContaining(r'The total changed from ₹3.49'), findsOne);
+    await press(tester, r'Pay ₹3.84');
     expect(find.text('Paid. Off you go.'), findsOne);
   });
 
@@ -131,10 +131,10 @@ void main() {
     app.bag.add(milk);
     await open(tester, app, start: '/pay');
     app.store.onCall = (_) => throw http.ClientException('offline');
-    await press(tester, r'Pay $3.49');
+    await press(tester, r'Pay ₹3.49');
     expect(find.textContaining('You seem to be offline'), findsOne);
     app.store.onCall = null;
-    await press(tester, r'Pay $3.49');
+    await press(tester, r'Pay ₹3.49');
     expect(find.text('Paid. Off you go.'), findsOne);
   });
 
@@ -164,7 +164,7 @@ void main() {
 
     await check('pass-$orderId');
     expect(find.text('Let them go'), findsOne);
-    expect(find.text(r'1 thing, $3.49'), findsOne);
+    expect(find.text(r'1 thing, ₹3.49'), findsOne);
     await press(tester, 'Scan next pass');
     await check('pass-$orderId');
     expect(find.text('Pass already used'), findsOne);
@@ -257,7 +257,7 @@ void main() {
     await sound.hear('repeated', 1);
     await settle(tester);
     expect(find.text('Let them go'), findsOne);
-    expect(find.text(r'1 thing, $3.49'), findsOne);
+    expect(find.text(r'1 thing, ₹3.49'), findsOne);
     await tester.pump(const Duration(seconds: 6));
     expect(find.text('Listening'), findsOne);
 

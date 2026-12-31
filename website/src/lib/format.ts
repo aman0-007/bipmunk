@@ -1,7 +1,7 @@
 import { Order } from '../types';
 
-const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-export const money = (amount: number) => usd.format(amount);
+const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+export const money = (amount: number) => rupees.format(amount);
 
 export const countItems = (order: Order) =>
   order.items.reduce((total, item) => total + item.quantity, 0);
