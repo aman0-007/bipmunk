@@ -20,12 +20,9 @@ concurrency:
   group: pages
 
 jobs:
-  website:
-    name: GitHub Pages
+  build:
+    name: Build
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     defaults:
       run:
         working-directory: website
@@ -71,5 +68,14 @@ jobs:
         with:
           path: website/dist
 
+  # A job of its own: right after the upload, GitHub does not always find the files yet.
+  deploy:
+    name: GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
