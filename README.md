@@ -1,20 +1,87 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# bipmunk
 
-# Run and deploy your AI Studio app
+Scan as you shop, pay on your phone and show a pass at the door.
 
-This contains everything you need to run your app locally.
+This repository holds the phone app, made with Flutter. The [`website`](website) folder holds the
+landing page and the store admin. Both use the
+[SwiftScan API](https://github.com/aman0-007/swiftscan_api).
 
-View your app in AI Studio: https://ai.studio/apps/b43d0148-85a2-4426-aacf-19c65b1255a4
+## The app
 
-## Run Locally
+Shoppers scan barcodes, pay, show their exit pass and look back at receipts. Staff scan exit passes
+at the door. Payments go through the API's test provider for now, so no real money moves.
 
-**Prerequisites:**  Node.js
+You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or newer and the API running.
 
+```sh
+flutter pub get
+flutter run
+```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+A debug build looks for the API at `http://10.0.2.2:5110`, which is your computer as seen from the
+Android emulator. For anything else, pass these settings:
+
+| Setting | Meaning |
+| --- | --- |
+| `API_URL` | Address of the API, for example `https://api.example.com`. Release builds need it, with https. |
+| `TAX_RATE` | The same as `Pricing:TaxRate` in the API, for example `0.08`. Zero if left out. |
+
+```sh
+flutter run --dart-define=API_URL=http://192.168.1.20:5110
+```
+
+Check your changes with `flutter analyze` and `flutter test`.
+
+### Where things are
+
+| Folder | What it holds |
+| --- | --- |
+| `lib/data` | The API, the session, the bag and paying |
+| `lib/pages` | One file for each part of the app |
+| `lib/ui` | Colours, type, the logo and shared pieces |
+
+## Releasing for Android
+
+The download button on the website offers the APK of the latest GitHub release.
+
+1. Make a signing key once, and keep it safe. Updates only install over an app signed with the same
+   key.
+
+   ```sh
+   keytool -genkeypair -v -keystore release.jks -alias bipmunk -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+2. In the repository settings, under Secrets and variables, Actions, add:
+   - the variable `API_URL`, and `TAX_RATE` if you use it
+   - the secrets `ANDROID_KEYSTORE` (from `base64 -w0 release.jks`) and `ANDROID_KEYSTORE_PASSWORD`
+3. Raise `version` in `pubspec.yaml`, then push a matching tag, such as `v1.0.0`.
+
+To build on your own computer, put `release.jks` in `android` and create `android/key.properties`:
+
+```properties
+storeFile=release.jks
+storePassword=...
+keyAlias=bipmunk
+keyPassword=...
+```
+
+```sh
+flutter build apk --release --dart-define=API_URL=https://api.example.com
+```
+
+## The website
+
+You need Node.js 20 or newer.
+
+```sh
+cd website
+npm install
+cp .env.example .env
+npm run dev
+```
+
+It opens on port 3000. The dev server is set up to sit behind a `/proxy/3000/` address. For
+production, run `npm run build` and then `NODE_ENV=production npm start`.
+
+The store admin is at `/admin`. Nothing on the page links to it: open the address, or tap the name
+in the footer five times. It is protected by the admin's sign-in, not by being hard to find.

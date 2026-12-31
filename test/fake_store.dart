@@ -1,0 +1,182 @@
+import 'dart:convert';
+
+import 'package:bipmunk/app.dart';
+import 'package:bipmunk/data/api.dart';
+import 'package:bipmunk/data/bag.dart';
+import 'package:bipmunk/data/session.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// An in-memory store that follows the same rules as the SwiftScan API.
+class FakeStore {
+  final accounts = {
+    'shopper@example.com': ('password1', 'Shopper'),
+    'staff@example.com': ('password1', 'Staff'),
+  };
+  final products = {
+    '123456789012': {'id': 'p1', 'name': 'Fuji apples', 'price': 4.99},
+    '987654321098': {'id': 'p2', 'name': 'Whole milk', 'price': 3.49},
+  };
+  final orders = <Map<String, dynamic>>[];
+  final _orderByKey = <String, Map<String, dynamic>>{};
+
+  /// Every request, for example "POST /orders".
+  final log = <String>[];
+
+  /// Makes a request fail: return a response, or throw to act as if offline.
+  http.Response? Function(String call)? onCall;
+  Duration passLife = const Duration(minutes: 15);
+  double taxRate = 0;
+
+  int _count = 0;
+  String accessToken = '';
+  String _refreshToken = '';
+  String _email = '';
+
+  late final client = MockClient((request) async {
+    final call = '${request.method} ${request.url.path.replaceFirst('/api/v1', '')}';
+    log.add(call);
+    return onCall?.call(call) ?? _answer(call, request);
+  });
+
+  int calls(String call) => log.where((entry) => entry == call).length;
+
+  Map<String, dynamic> tokens(String email) {
+    _email = email;
+    final claims = {'email': email, 'role': accounts[email]!.$2, 'n': ++_count};
+    accessToken = 'x.${base64Url.encode(utf8.encode(jsonEncode(claims)))}.x';
+    _refreshToken = 'refresh$_count';
+    return {'accessToken': accessToken, 'refreshToken': _refreshToken};
+  }
+
+  static http.Response ok(Object? body) => http.Response(jsonEncode(body), 200);
+  static http.Response problem(int status, [String? detail]) =>
+      http.Response(jsonEncode({'status': status, 'detail': ?detail}), status);
+
+  http.Response _answer(String call, http.Request request) {
+    final body = request.body.isEmpty
+        ? const <String, dynamic>{}
+        : jsonDecode(request.body) as Map<String, dynamic>;
+    switch (call) {
+      case 'POST /auth/login':
+        final email = body['email'] as String;
+        return accounts[email]?.$1 == body['password']
+            ? ok(tokens(email))
+            : problem(401, 'Invalid email or password.');
+      case 'POST /auth/register':
+        accounts.putIfAbsent(
+          body['email'] as String,
+          () => (body['password'] as String, 'Shopper'),
+        );
+        return ok({'message': 'ok'});
+      case 'POST /auth/refresh':
+        return body['refreshToken'] == _refreshToken
+            ? ok(tokens(_email))
+            : problem(401, 'Refresh token is not valid.');
+      case 'POST /auth/logout' || 'POST /auth/forgot-password' || 'POST /auth/reset-password':
+        return ok({'message': 'ok'});
+    }
+
+    if (request.headers['Authorization'] != 'Bearer $accessToken') return problem(401);
+    final parts = call.split('/');
+    switch (call) {
+      case 'POST /auth/change-password':
+        return accounts[_email]!.$1 == body['currentPassword']
+            ? ok({'message': 'ok'})
+            : problem(401, 'Current password is incorrect.');
+      case 'POST /auth/logout-all' || 'DELETE /users/me':
+        return http.Response('', 204);
+      case 'GET /orders':
+        return ok({'items': orders.reversed.toList(), 'hasNextPage': false});
+      case 'POST /orders':
+        final order = _orderByKey.putIfAbsent(request.headers['Idempotency-Key']!, () {
+          final created = _newOrder(body['items'] as List);
+          orders.add(created);
+          return created;
+        });
+        return ok(order);
+      case 'POST /payments/dummy/simulate':
+        final order = orders.firstWhere(
+          (order) => 'pay-${order['id']}' == body['paymentReference'],
+        );
+        order['status'] = 'Completed';
+        order['paidAt'] = DateTime.now().toUtc().toIso8601String();
+        return ok({});
+      case 'POST /orders/verify-exit':
+        final order = orders.where((order) => 'pass-${order['id']}' == body['token']).firstOrNull;
+        if (order == null) return problem(401, 'Exit pass is not valid.');
+        if (order['exitedAt'] != null) return problem(409, 'Exit pass has already been used.');
+        order['exitedAt'] = DateTime.now().toUtc().toIso8601String();
+        return ok({
+          'totalAmount': order['totalAmount'],
+          'itemCount': (order['items'] as List).fold<int>(
+            0,
+            (sum, item) => sum + ((item as Map)['quantity'] as int),
+          ),
+        });
+    }
+    if (parts[1] == 'products') {
+      final product = products[parts[2]];
+      return product == null ? problem(404, 'Product was not found.') : ok(product);
+    }
+    if (parts[1] == 'orders') {
+      final order = orders.firstWhere((order) => order['id'] == parts[2]);
+      return switch (parts.elementAtOrNull(3)) {
+        'payment-intent' => ok({'paymentReference': 'pay-${order['id']}'}),
+        'exit-pass' => ok({
+          'token': 'pass-${order['id']}',
+          'expiresAt': DateTime.now().add(passLife).toUtc().toIso8601String(),
+        }),
+        _ => ok(order),
+      };
+    }
+    return problem(404, 'Not found.');
+  }
+
+  Map<String, dynamic> _newOrder(List items) {
+    final lines = [
+      for (final item in items.cast<Map<String, dynamic>>())
+        {
+          'productName': products.values.firstWhere((p) => p['id'] == item['productId'])['name'],
+          'quantity': item['quantity'],
+          'unitPrice': products.values.firstWhere((p) => p['id'] == item['productId'])['price'],
+        },
+    ];
+    final subtotal = lines.fold<double>(
+      0,
+      (sum, line) => sum + (line['unitPrice'] as num) * (line['quantity'] as int),
+    );
+    final tax = (subtotal * taxRate * 100).round() / 100;
+    return {
+      'id': '0000000${orders.length + 1}-0000-4000-8000-000000000000',
+      'status': 'Pending',
+      'subtotalAmount': subtotal,
+      'taxAmount': tax,
+      'totalAmount': subtotal + tax,
+      'items': lines,
+    };
+  }
+}
+
+/// The app's own parts, connected to a [FakeStore].
+class TestApp {
+  TestApp._(this.store, this.api, this.bag);
+
+  final FakeStore store;
+  final Api api;
+  final Bag bag;
+
+  static Future<TestApp> create({String? signedInAs, Map<String, Object> saved = const {}}) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(saved);
+    final store = FakeStore();
+    final session = Session();
+    if (signedInAs != null) await session.save(store.tokens(signedInAs));
+    final api = Api(session, client: store.client, baseUrl: 'https://store.test');
+    return TestApp._(store, api, Bag(api, await SharedPreferences.getInstance(), taxRate: 0));
+  }
+
+  BipmunkApp widget({String start = '/'}) => BipmunkApp(api: api, bag: bag, start: start);
+}

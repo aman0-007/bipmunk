@@ -1,0 +1,281 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../config.dart';
+import 'models.dart';
+import 'session.dart';
+
+/// Something that went wrong, in words that can be shown to people.
+class ApiException implements Exception {
+  const ApiException(this.message, [this.status]);
+
+  final String message;
+
+  /// Null when the store could not be reached.
+  final int? status;
+
+  @override
+  String toString() => message;
+}
+
+String errorText(Object error) =>
+    error is ApiException ? error.message : 'Something went wrong. Please try again.';
+
+/// Everything the app asks of the SwiftScan API.
+class Api {
+  Api(this.session, {http.Client? client, this.baseUrl = apiUrl})
+    : _client = client ?? http.Client();
+
+  final Session session;
+  final String baseUrl;
+  final http.Client _client;
+
+  static const _timeout = Duration(seconds: 15);
+
+  // Sign-in and account
+
+  Future<void> login(String email, String password) async {
+    final tokens = await _send(
+      'POST',
+      '/auth/login',
+      body: {'email': email.trim(), 'password': password},
+      isPublic: true,
+    );
+    await session.save(tokens as Map<String, dynamic>);
+  }
+
+  /// Creates a shopper account. The API answers the same way when the email is already taken.
+  Future<void> register(String email, String password) => _send(
+    'POST',
+    '/auth/register',
+    body: {'email': email.trim(), 'password': password},
+    isPublic: true,
+  );
+
+  /// Signs out on this phone at once. Ending the session at the store may fail quietly.
+  Future<void> logout() async {
+    final refreshToken = session.refreshToken;
+    await session.clear();
+    if (refreshToken != null) _revoke(refreshToken).ignore();
+  }
+
+  Future<void> logoutEverywhere() async {
+    await _send('POST', '/auth/logout-all');
+    await session.clear();
+  }
+
+  Future<void> forgotPassword(String email) =>
+      _send('POST', '/auth/forgot-password', body: {'email': email.trim()}, isPublic: true);
+
+  Future<void> resetPassword(String token, String newPassword) => _send(
+    'POST',
+    '/auth/reset-password',
+    body: {'token': token.trim(), 'newPassword': newPassword},
+    isPublic: true,
+  );
+
+  /// The API ends every session after this, so the person signs in again.
+  Future<void> changePassword(String current, String next) async {
+    await _send(
+      'POST',
+      '/auth/change-password',
+      body: {'currentPassword': current, 'newPassword': next},
+    );
+    await session.clear();
+  }
+
+  /// Removes the account's personal details for good.
+  Future<void> deleteAccount() async {
+    await _send('DELETE', '/users/me');
+    await session.clear();
+  }
+
+  // Shopping
+
+  /// Looks a scanned code up. A 12-digit UPC-A code is the same as the 13-digit EAN with a leading
+  /// zero, and scanners report either one, so the other form is tried when the first is unknown.
+  Future<Product> findProduct(String code) async {
+    final barcode = code.trim();
+    Future<Product> find(String code) async => Product.fromJson(
+      await _send('GET', '/products/${Uri.encodeComponent(code)}') as Map<String, dynamic>,
+    );
+    try {
+      return await find(barcode);
+    } on ApiException catch (error) {
+      final other = RegExp(r'^0\d{12}$').hasMatch(barcode)
+          ? barcode.substring(1)
+          : RegExp(r'^\d{12}$').hasMatch(barcode)
+          ? '0$barcode'
+          : null;
+      if (error.status != 404 || other == null) rethrow;
+      return find(other);
+    }
+  }
+
+  /// Creates an unpaid order. The same key again gives the same order instead of a second one.
+  Future<Order> createOrder(Map<String, int> quantities, String key) async => Order.fromJson(
+    await _send(
+      'POST',
+      '/orders',
+      headers: {'Idempotency-Key': key},
+      body: {
+        'items': [
+          for (final MapEntry(key: productId, value: quantity) in quantities.entries)
+            {'productId': productId, 'quantity': quantity},
+        ],
+      },
+    ) as Map<String, dynamic>,
+  );
+
+  Future<Order> getOrder(String id) async =>
+      Order.fromJson(await _send('GET', '/orders/$id') as Map<String, dynamic>);
+
+  /// Pays through the API's test provider, until a real one is connected.
+  Future<void> payWithTestCard(String orderId) async {
+    final intent = await _send('POST', '/orders/$orderId/payment-intent') as Map<String, dynamic>;
+    await _send(
+      'POST',
+      '/payments/dummy/simulate',
+      body: {'paymentReference': intent['paymentReference'], 'outcome': 'payment.succeeded'},
+    );
+  }
+
+  /// Every order that was paid for, newest first.
+  Future<List<Order>> getReceipts() async {
+    final receipts = <Order>[];
+    for (var page = 1; ; page++) {
+      final result = await _send('GET', '/orders?page=$page&pageSize=100') as Map<String, dynamic>;
+      for (final item in result['items'] as List) {
+        final order = Order.fromJson(item as Map<String, dynamic>);
+        if (order.paidAt != null) receipts.add(order);
+      }
+      if (result['hasNextPage'] != true) return receipts;
+    }
+  }
+
+  // Exit passes
+
+  /// The pass expires, so ask for it when it is shown.
+  Future<ExitPass> issueExitPass(String orderId) async =>
+      ExitPass.fromJson(await _send('POST', '/orders/$orderId/exit-pass') as Map<String, dynamic>);
+
+  /// Staff only. Each pass works once.
+  Future<ExitCheck> checkExitPass(String token) async => ExitCheck.fromJson(
+    await _send('POST', '/orders/verify-exit', body: {'token': token.trim()})
+        as Map<String, dynamic>,
+  );
+
+  // Requests
+
+  Future<void> _revoke(String refreshToken) =>
+      _send('POST', '/auth/logout', body: {'refreshToken': refreshToken}, isPublic: true);
+
+  Future<Object?> _send(
+    String method,
+    String path, {
+    Object? body,
+    Map<String, String> headers = const {},
+    bool isPublic = false,
+  }) async {
+    final token = isPublic ? null : session.accessToken;
+    var response = await _request(method, path, body, headers, token);
+    // A 401 with a reason is about the request itself, such as a wrong current password or an
+    // expired exit pass. Only one without a reason means the access token was refused.
+    if (response.statusCode == 401 && token != null && _json(response)?['detail'] == null) {
+      final newToken = await _refresh(token);
+      if (newToken != null) response = await _request(method, path, body, headers, newToken);
+    }
+    if (response.statusCode >= 400) throw _error(response);
+    return response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
+  }
+
+  Future<http.Response> _request(
+    String method,
+    String path,
+    Object? body,
+    Map<String, String> headers,
+    String? token,
+  ) async {
+    if (baseUrl.isEmpty) {
+      throw const ApiException('This app was built without a store address (API_URL).');
+    }
+    final request = http.Request(method, Uri.parse('$baseUrl/api/v1$path'))
+      ..headers.addAll({
+        'Accept': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+        ...headers,
+      });
+    if (body != null) {
+      request
+        ..headers['Content-Type'] = 'application/json'
+        ..body = jsonEncode(body);
+    }
+    try {
+      return await _client.send(request).then(http.Response.fromStream).timeout(_timeout);
+    } on Exception {
+      throw const ApiException('You seem to be offline. Check your connection and try again.');
+    }
+  }
+
+  Future<String?>? _refreshing;
+
+  /// Renews the access token, or returns null when the session has ended. Refresh tokens work once
+  /// and the API ends the session if one is used again, so only one renewal runs at a time.
+  Future<String?> _refresh(String refusedToken) {
+    if (session.accessToken != refusedToken) return Future.value(session.accessToken);
+    return _refreshing ??= _renew().whenComplete(() => _refreshing = null);
+  }
+
+  Future<String?> _renew() async {
+    final refreshToken = session.refreshToken;
+    if (refreshToken == null) return null;
+    try {
+      final tokens = await _send(
+        'POST',
+        '/auth/refresh',
+        body: {'refreshToken': refreshToken},
+        isPublic: true,
+      ) as Map<String, dynamic>;
+      if (session.refreshToken != refreshToken) {
+        // Signed out meanwhile: do not bring the session back.
+        _revoke(tokens['refreshToken'] as String).ignore();
+        return null;
+      }
+      await session.save(tokens);
+      return session.accessToken;
+    } on ApiException catch (error) {
+      if (error.status != 400 && error.status != 401) rethrow; // Stay signed in while offline.
+      if (session.refreshToken == refreshToken) await session.clear();
+      return null;
+    }
+  }
+
+  static Map<String, dynamic>? _json(http.Response response) {
+    try {
+      return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static ApiException _error(http.Response response) {
+    final json = _json(response);
+    final errors = json?['errors'];
+    final message = errors is Map && errors.isNotEmpty
+        ? (errors.values.first as List).first as String
+        : json?['detail'] as String?;
+    final status = response.statusCode;
+    return ApiException(
+      message ??
+          switch (status) {
+            401 => 'You were signed out. Please sign in again.',
+            403 => 'You are not allowed to do that.',
+            429 => 'Too many tries. Wait a minute and try again.',
+            _ => 'The store could not do that right now. Please try again.',
+          },
+      status,
+    );
+  }
+}
