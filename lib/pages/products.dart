@@ -9,8 +9,10 @@ import '../app.dart';
 import '../data/models.dart';
 import '../format.dart';
 import '../ui/product_picture.dart';
+import '../ui/store.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'product_form.dart';
 
 /// Everything the store sells, for staff and admins.
 class ProductsPage extends StatefulWidget {
@@ -24,20 +26,8 @@ class _ProductsPageState extends State<ProductsPage> {
   final _search = TextEditingController();
   Timer? _typing;
 
-  List<StockItem>? _items;
-  Object? _error;
-  int _page = 0;
-  bool _hasMore = true;
-  bool _isLoading = false;
-
-  /// Goes up with each new list, so that a late answer to an earlier search is dropped.
-  int _list = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadMore();
-  }
+  /// What the list shows. Follows the field once the typing stops.
+  String _query = '';
 
   @override
   void dispose() {
@@ -46,51 +36,12 @@ class _ProductsPageState extends State<ProductsPage> {
     super.dispose();
   }
 
-  Future<void> _loadMore() async {
-    if (_isLoading || !_hasMore) return;
-    _isLoading = true;
-    final list = _list;
-    try {
-      final (items, hasMore) = await context.api.getProducts(
-        search: _search.text.trim(),
-        page: _page + 1,
-      );
-      if (!mounted || list != _list) return;
-      setState(() {
-        _items = _page == 0 ? items : [..._items!, ...items];
-        _page++;
-        _hasMore = hasMore;
-        _error = null;
-        _isLoading = false;
-      });
-    } catch (error) {
-      if (!mounted || list != _list) return;
-      setState(() {
-        _error = error;
-        _isLoading = false;
-      });
-    }
-  }
-
-  /// Loads from the start while the old list stays on the screen.
-  Future<void> _reload() {
-    _typing?.cancel();
-    _list++;
-    _page = 0;
-    _hasMore = true;
-    _isLoading = false;
-    return _loadMore();
-  }
-
-  void _retry() {
-    setState(() => _error = null);
-    _loadMore();
-  }
-
   void _onTyped() {
     setState(() {}); // Shows or hides the button that clears the field.
     _typing?.cancel();
-    _typing = Timer(const Duration(milliseconds: 350), _reload);
+    _typing = Timer(const Duration(milliseconds: 350), () {
+      setState(() => _query = _search.text.trim());
+    });
   }
 
   @override
@@ -101,6 +52,9 @@ class _ProductsPageState extends State<ProductsPage> {
       label: 'Account',
       onPressed: () => context.push('/account'),
     ),
+    footer: context.isAdmin
+        ? AppButton('Add product', onPressed: () => context.push('/products/new'))
+        : null,
     child: Column(
       children: [
         Padding(
@@ -130,49 +84,26 @@ class _ProductsPageState extends State<ProductsPage> {
             ),
           ),
         ),
-        Expanded(child: _content(context)),
+        Expanded(
+          child: PagedList(
+            query: _query,
+            load: (page) => context.api.getProducts(search: _query, page: page),
+            empty: _query.isEmpty
+                ? const Message(title: 'No products yet', text: 'An admin can add them.')
+                : const Message(title: 'No match', text: 'Try another name or barcode.'),
+            builder: (_, item) => ProductRow(item),
+          ),
+        ),
       ],
     ),
   );
-
-  Widget _content(BuildContext context) {
-    final items = _items;
-    if (_error case final error? when items == null || _page == 0) {
-      return LoadFailed(error, onRetry: _retry);
-    }
-    if (items == null) return const Loading();
-    if (items.isEmpty) {
-      return _search.text.trim().isEmpty
-          ? const Message(title: 'No products yet', text: 'An admin adds them on the website.')
-          : const Message(title: 'No match', text: 'Try another name or barcode.');
-    }
-    return RefreshIndicator(
-      onRefresh: _reload,
-      color: ink,
-      backgroundColor: lime,
-      child: ListView.separated(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-        itemCount: items.length + (_hasMore ? 1 : 0),
-        separatorBuilder: (_, _) => const Divider(),
-        itemBuilder: (_, index) {
-          if (index < items.length) return _ProductRow(items[index]);
-          if (_error case final error?) {
-            return SizedBox(height: 240, child: LoadFailed(error, onRetry: _retry));
-          }
-          // The end of the list is on the screen, so the next page is needed.
-          WidgetsBinding.instance.addPostFrameCallback((_) => _loadMore());
-          return const Padding(padding: EdgeInsets.all(24), child: Loading());
-        },
-      ),
-    );
-  }
 }
 
 String _stock(StockItem item) => item.stock == 0 ? 'None left' : '${item.stock} left';
 
-class _ProductRow extends StatelessWidget {
-  const _ProductRow(this.item);
+/// A product in a list, which opens its page.
+class ProductRow extends StatelessWidget {
+  const ProductRow(this.item, {super.key});
 
   final StockItem item;
 
@@ -234,7 +165,22 @@ class ProductPage extends StatelessWidget {
     onBack: () => context.canPop() ? context.pop() : context.go('/products'),
     child: Loader(
       load: () => context.api.getStockItem(barcode),
-      builder: (context, item, reload) => RefreshIndicator(
+      changes: context.api.storeChanges,
+      builder: (context, item, reload) => Column(
+        children: [
+          Expanded(child: _details(context, item, reload)),
+          if (context.isAdmin)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),
+              child: AppButton('Change stock', onPressed: () => showStockSheet(context, item)),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _details(BuildContext context, StockItem item, Future<void> Function() reload) =>
+      RefreshIndicator(
         onRefresh: reload,
         color: ink,
         backgroundColor: lime,
@@ -249,15 +195,56 @@ class ProductPage extends StatelessWidget {
             const SizedBox(height: 24),
             _Bars(item.barcode),
             const SizedBox(height: 16),
-            _Detail('Category', item.category),
-            _Detail('In stock', _stock(item), color: item.isLow ? context.colors.error : null),
-            _Detail('On sale', item.isActive ? 'Yes' : 'No'),
-            _Detail('Last change', dayAndTime(item.updatedAt)),
+            DetailLine('Category', item.category),
+            DetailLine('In stock', _stock(item), color: item.isLow ? context.colors.error : null),
+            DetailLine('On sale', item.isActive ? 'Yes' : 'No'),
+            DetailLine('Last change', dayAndTime(item.updatedAt)),
+            if (context.isAdmin) ...[
+              LinkRow(
+                'Edit details',
+                icon: LucideIcons.pencil,
+                leadsOn: true,
+                onTap: () => context.push('/products/${Uri.encodeComponent(barcode)}/edit'),
+              ),
+              if (item.isActive)
+                LinkRow(
+                  'Remove product',
+                  icon: LucideIcons.trash2,
+                  color: context.colors.error,
+                  onTap: () => showConfirm(
+                    context,
+                    title: 'Remove ${item.name}?',
+                    text:
+                        'Shoppers can no longer buy it. Past receipts still show it, and you can '
+                        'put it back on sale later.',
+                    action: 'Remove product',
+                    done: '${item.name} removed.',
+                    onConfirm: () => context.api.removeProduct(item.id),
+                  ),
+                )
+              else
+                LinkRow(
+                  'Put back on sale',
+                  icon: LucideIcons.undo2,
+                  onTap: () => showConfirm(
+                    context,
+                    title: 'Put ${item.name} back on sale?',
+                    text: 'Shoppers can buy it again.',
+                    action: 'Put back on sale',
+                    done: '${item.name} is on sale again.',
+                    onConfirm: () => context.api.saveProduct(
+                      item.id,
+                      name: item.name,
+                      category: item.category,
+                      cents: item.cents,
+                      isActive: true,
+                    ),
+                  ),
+                ),
+            ],
           ],
         ),
-      ),
-    ),
-  );
+      );
 }
 
 /// The barcode as printed on the pack, always dark on white so that scanners can read it.
@@ -302,36 +289,6 @@ class _Bars extends StatelessWidget {
           ),
         ],
       ),
-    ),
-  );
-}
-
-class _Detail extends StatelessWidget {
-  const _Detail(this.label, this.value, {this.color});
-
-  final String label;
-  final String value;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 14),
-    decoration: BoxDecoration(
-      border: Border(bottom: BorderSide(color: context.colors.outlineVariant)),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: TextStyle(color: context.colors.onSurfaceVariant)),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: context.text.titleMedium!.copyWith(color: color),
-          ),
-        ),
-      ],
     ),
   );
 }

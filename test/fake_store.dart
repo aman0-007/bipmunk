@@ -14,6 +14,7 @@ class FakeStore {
   final accounts = {
     'shopper@example.com': ('password1', 'Shopper'),
     'staff@example.com': ('password1', 'Staff'),
+    'admin@example.com': ('password1', 'Admin'),
   };
   final products = {
     '123456789012': _product(
@@ -55,6 +56,23 @@ class FakeStore {
   }
 
   final orders = <Map<String, dynamic>>[];
+
+  /// The audit log, newest first.
+  final activity = <Map<String, dynamic>>[
+    {
+      'action': 'product.stock_adjusted',
+      'details': '{"Delta":5,"NewStock":9,"StoreId":"s1"}',
+      'createdAt': '2026-01-05T10:00:00Z',
+    },
+    {
+      'action': 'auth.login_failed',
+      'details': '{"Reason":"wrong_password"}',
+      'createdAt': '2026-01-05T09:00:00Z',
+    },
+  ];
+
+  /// What the last refund or cancellation asked for.
+  Map<String, dynamic>? lastBody;
 
   /// Adds an order that someone has paid, and returns its id.
   String addPaidOrder() {
@@ -98,7 +116,7 @@ class FakeStore {
     return {'accessToken': accessToken, 'refreshToken': _refreshToken};
   }
 
-  static http.Response ok(Object? body) => http.Response(jsonEncode(body), 200);
+  static http.Response ok(Object? body) => http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
   static http.Response problem(int status, [String? detail]) =>
       http.Response(jsonEncode({'status': status, 'detail': ?detail}), status);
 
@@ -135,15 +153,53 @@ class FakeStore {
             : problem(401, 'Current password is incorrect.');
       case 'POST /auth/logout-all' || 'DELETE /users/me':
         return http.Response('', 204);
+      case 'POST /products':
+        if (products.containsKey(body['barcode'])) {
+          return problem(409, 'A product with this barcode already exists in this store.');
+        }
+        return ok(
+          products[body['barcode'] as String] = _product(
+            'new${products.length}',
+            body['barcode'] as String,
+            body['name'] as String,
+            (body['price'] as num).toDouble(),
+            body['category'] as String,
+            body['stockQuantity'] as int,
+          ),
+        );
+      case 'GET /admin/orders':
+        final status = request.url.queryParameters['status'];
+        return ok({
+          'items': [
+            for (final order in orders.reversed)
+              if (status == null || (order['status'] as String).toLowerCase() == status) order,
+          ],
+          'hasNextPage': false,
+        });
+      case 'GET /admin/audit-logs':
+        final action = request.url.queryParameters['action'];
+        return ok({
+          'items': [
+            for (final item in activity)
+              if (action == null || item['action'] == action) item,
+          ],
+          'hasNextPage': false,
+        });
+      case 'PUT /admin/users/role':
+        final person = accounts[body['email']];
+        if (person == null) return problem(404, 'User account was not found.');
+        accounts[body['email'] as String] = (person.$1, body['role'] as String);
+        return http.Response('', 204);
       case 'GET /products':
         final query = request.url.queryParameters;
         final search = (query['search'] ?? '').toLowerCase();
         final found = [
           for (final product in products.values)
-            if ('${product['name']} ${product['barcode']} ${product['category']}'
-                .toLowerCase()
-                .contains(search))
-              product,
+            if (product['isActive'] == true || accounts[_email]!.$2 == 'Admin')
+              if ('${product['name']} ${product['barcode']} ${product['category']}'
+                  .toLowerCase()
+                  .contains(search))
+                product,
         ]..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
         final size = int.parse(query['pageSize']!);
         final end = int.parse(query['page']!) * size;
@@ -176,6 +232,27 @@ class FakeStore {
         return ok([
           {'domainId': 1, 'secret': 'ZG9vcg==', 'validFrom': 0, 'validUntil': 4102444800},
         ]);
+    }
+    if (parts[1] == 'admin') {
+      final order = orders.firstWhere((order) => order['id'] == parts[3]);
+      final isRefund = parts[4] == 'refund';
+      lastBody = body;
+      order['status'] = isRefund ? 'Refunded' : 'Cancelled';
+      if (isRefund) order['refundedAt'] = DateTime.now().toUtc().toIso8601String();
+      return isRefund ? ok({}) : http.Response('', 204);
+    }
+    if (parts[1] == 'products' && request.method != 'GET') {
+      final product = products.values.firstWhere((product) => product['id'] == parts[2]);
+      switch (request.method) {
+        case 'DELETE':
+          product['isActive'] = false;
+          return http.Response('', 204);
+        case 'PATCH':
+          product['stockQuantity'] = (product['stockQuantity'] as int) + (body['delta'] as int);
+        default:
+          product.addAll(body);
+      }
+      return ok(product);
     }
     if (parts[1] == 'products') {
       final product = products[parts[2]];
@@ -232,6 +309,7 @@ class FakeStore {
     return {
       'id': '0000000${orders.length + 1}-0000-4000-8000-000000000000',
       'status': 'Pending',
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
       'subtotalAmount': subtotal,
       'taxAmount': tax,
       'totalAmount': subtotal + tax,

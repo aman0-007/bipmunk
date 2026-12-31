@@ -12,6 +12,14 @@ import '../ui/camera_view.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
+/// The barcodes found on products.
+const productFormats = [
+  BarcodeFormat.ean13,
+  BarcodeFormat.ean8,
+  BarcodeFormat.upcA,
+  BarcodeFormat.upcE,
+];
+
 class ScanPage extends StatefulWidget {
   const ScanPage({super.key});
 
@@ -20,13 +28,6 @@ class ScanPage extends StatefulWidget {
 }
 
 class _ScanPageState extends State<ScanPage> {
-  static const _formats = [
-    BarcodeFormat.ean13,
-    BarcodeFormat.ean8,
-    BarcodeFormat.upcA,
-    BarcodeFormat.upcE,
-  ];
-
   bool _isLooking = false;
   bool _isTyping = false;
   String? _message;
@@ -97,7 +98,7 @@ class _ScanPageState extends State<ScanPage> {
             children: [
               Expanded(
                 child: CameraView(
-                  formats: _formats,
+                  formats: productFormats,
                   frame: const Size(288, 160),
                   typeLabel: 'Type the barcode',
                   onType: _type,

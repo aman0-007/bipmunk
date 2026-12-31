@@ -1,5 +1,4 @@
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
@@ -8,38 +7,6 @@ import '../ui/widgets.dart';
 
 class AccountPage extends StatelessWidget {
   const AccountPage({super.key});
-
-  /// Asks once more before something that cannot be undone or reaches other devices.
-  Future<void> _confirm(
-    BuildContext context, {
-    required String title,
-    required String text,
-    required String action,
-    required String done,
-    required Future<void> Function() onConfirm,
-  }) {
-    final messenger = ScaffoldMessenger.of(context);
-    return showAppSheet<void>(
-      context,
-      title: title,
-      child: Builder(
-        builder: (sheet) => ActionForm(
-          label: action,
-          look: Look.dark,
-          onSubmit: () async {
-            await onConfirm();
-            if (sheet.mounted) Navigator.pop(sheet);
-            messenger.showSnackBar(SnackBar(content: Text(done)));
-          },
-          after: Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: AppButton('Cancel', look: Look.quiet, onPressed: () => Navigator.pop(sheet)),
-          ),
-          children: (_) => [Text(text, style: TextStyle(color: context.colors.onSurfaceVariant))],
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,10 +26,10 @@ class AccountPage extends StatelessWidget {
             style: TextStyle(color: context.colors.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
-          _Row('Change password', leadsOn: true, onTap: () => context.push('/account/password')),
-          _Row(
+          LinkRow('Change password', leadsOn: true, onTap: () => context.push('/account/password')),
+          LinkRow(
             'Sign out on every device',
-            onTap: () => _confirm(
+            onTap: () => showConfirm(
               context,
               title: 'Sign out on every device?',
               text: 'You will need to sign in again on this one too.',
@@ -72,10 +39,10 @@ class AccountPage extends StatelessWidget {
             ),
           ),
           if (!user.isStaff)
-            _Row(
+            LinkRow(
               'Delete account',
               color: context.colors.error,
-              onTap: () => _confirm(
+              onTap: () => showConfirm(
                 context,
                 title: 'Delete your account?',
                 text:
@@ -90,36 +57,4 @@ class AccountPage extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Row extends StatelessWidget {
-  const _Row(this.label, {required this.onTap, this.leadsOn = false, this.color});
-
-  final String label;
-  final VoidCallback onTap;
-
-  /// Shows an arrow, because it opens another page.
-  final bool leadsOn;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 64),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.colors.outlineVariant)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(label, style: TextStyle(color: color)),
-          ),
-          if (leadsOn)
-            Icon(LucideIcons.chevronRight, size: 20, color: context.colors.onSurfaceVariant),
-        ],
-      ),
-    ),
-  );
 }

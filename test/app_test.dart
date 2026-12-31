@@ -373,6 +373,183 @@ void main() {
     }
   });
 
+  Future<TestApp> openAsAdmin(WidgetTester tester, String page, {double text = 1}) async {
+    final app = await TestApp.create(signedInAs: 'admin@example.com');
+    app.store.addPaidOrder();
+    await open(tester, app, start: page, text: text);
+    return app;
+  }
+
+  testWidgets('admins start at the dashboard', (tester) async {
+    await openAsAdmin(tester, '/');
+    expect(find.text('Sales, today'), findsOne);
+    expect(find.text('₹3.49'), findsWidgets);
+    expect(find.text('1 order'), findsOne);
+    await tester.tap(find.text('Not paid yet'));
+    await settle(tester);
+    expect(find.text('No orders here'), findsOne);
+    await press(tester, 'All');
+    expect(find.text('ORD-00000001'), findsOne);
+
+    await press(tester, 'Dashboard');
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await settle(tester);
+    expect(find.text('Running low (1)'), findsOne);
+    expect(find.text('Whole milk'), findsOne);
+  });
+
+  testWidgets('admins add a product', (tester) async {
+    final app = await openAsAdmin(tester, '/products');
+    await press(tester, 'Add product');
+    final add = find.widgetWithText(TextButton, 'Add product');
+    Future<void> submit() async {
+      await tester.ensureVisible(add);
+      await tester.tap(add);
+      await settle(tester);
+    }
+
+    await submit();
+    expect(find.text('Enter the name.'), findsOne);
+    await fill(tester, 'Barcode', '987654321098');
+    await fill(tester, 'Name', 'Tata Salt 1 kg');
+    await fill(tester, 'Category', 'Salt and masala');
+    await fill(tester, 'Price (₹)', '28.567');
+    await fill(tester, 'How many in stock', '150');
+    await submit();
+    expect(find.text('Enter a price, such as 45.50.'), findsOne);
+    await fill(tester, 'Price (₹)', '28.5');
+    await submit();
+    expect(find.textContaining('already exists'), findsOne);
+    await fill(tester, 'Barcode', '8904043901015');
+    await submit();
+    expect(app.store.products['8904043901015'], containsPair('price', 28.5));
+    // The list underneath has loaded again.
+    expect(find.text('Tata Salt 1 kg'), findsOne);
+  });
+
+  testWidgets('admins change, remove and put back a product', (tester) async {
+    final app = await openAsAdmin(tester, '/products/987654321098');
+    final product = app.store.products['987654321098']!;
+
+    await press(tester, 'Change stock');
+    await press(tester, 'Take away');
+    await fill(tester, 'How many', '9');
+    await press(tester, 'Save');
+    expect(find.text('There are only 4.'), findsOne);
+    await press(tester, 'Add');
+    await press(tester, 'Save');
+    expect(product['stockQuantity'], 13);
+    expect(find.text('13 left'), findsOne);
+
+    Future<void> tapRow(String label) async {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        200,
+        scrollable: find
+            .descendant(of: find.byType(ListView), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.ensureVisible(find.text(label));
+      await settle(tester);
+      await press(tester, label);
+    }
+
+    await tapRow('Edit details');
+    await fill(tester, 'Price (₹)', '4');
+    await tester.ensureVisible(find.text('Save'));
+    await press(tester, 'Save');
+    expect(product, containsPair('price', 4));
+    expect(product, containsPair('isActive', true));
+
+    await tapRow('Remove product');
+    expect(product['isActive'], isTrue);
+    await press(tester, 'Remove product');
+    expect(product['isActive'], isFalse);
+    await tapRow('Put back on sale');
+    await press(tester, 'Put back on sale');
+    expect(product['isActive'], isTrue);
+    expect(product['name'], 'Whole milk');
+  });
+
+  testWidgets('admins refund a paid order and cancel an unpaid one', (tester) async {
+    final app = await openAsAdmin(tester, '/orders');
+    await press(tester, 'ORD-00000001');
+    await press(tester, 'Refund');
+    expect(app.store.orders.single['status'], 'Completed');
+    await fill(tester, 'Reason (optional)', 'Broken');
+    await press(tester, 'Put the things back into stock');
+    await press(tester, 'Refund');
+    expect(app.store.lastBody, {'reason': 'Broken', 'restock': false});
+    expect(find.text('ORD-00000001, refunded'), findsOne);
+    expect(find.text('Refund'), findsNothing);
+
+    app.store.addPaidOrder();
+    app.store.orders.last['status'] = 'Pending';
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    await press(tester, 'Not paid');
+    await press(tester, 'ORD-00000002');
+    await press(tester, 'Cancel order');
+    await press(tester, 'Cancel order');
+    expect(app.store.orders.last['status'], 'Cancelled');
+  });
+
+  testWidgets('admins make someone staff', (tester) async {
+    final app = await openAsAdmin(tester, '/people');
+    await fill(tester, 'Email', 'nobody@example.com');
+    await press(tester, 'Save');
+    expect(find.text('User account was not found.'), findsOne);
+    await fill(tester, 'Email', 'shopper@example.com');
+    await press(tester, 'Save');
+    expect(app.store.accounts['shopper@example.com']!.$2, 'Staff');
+    expect(find.text('shopper@example.com is now staff.'), findsOne);
+  });
+
+  testWidgets('admins see what happened', (tester) async {
+    await openAsAdmin(tester, '/activity');
+    expect(find.text('Delta: 5, New stock: 9'), findsOne);
+    await tester.tap(find.byTooltip('Choose what to show'));
+    await settle(tester);
+    await tester.ensureVisible(find.text('Sign-in failed').last);
+    await press(tester, 'Sign-in failed');
+    expect(find.text('Only: Sign-in failed'), findsOne);
+    expect(find.text('Stock changed'), findsNothing);
+  });
+
+  const adminPages = [
+    '/dashboard',
+    '/orders',
+    '/orders/00000001-0000-4000-8000-000000000000',
+    '/people',
+    '/activity',
+    '/products/new',
+    '/products/987654321098/edit',
+  ];
+
+  testWidgets('only admins open the admin pages', (tester) async {
+    for (final (person, home) in [
+      ('staff', 'Hold the shopper’s pass inside the frame.'),
+      ('shopper', 'Receipts'),
+    ]) {
+      final app = await TestApp.create(signedInAs: '$person@example.com');
+      app.store.addPaidOrder();
+      for (final page in adminPages) {
+        await tester.pumpWidget(const SizedBox());
+        await open(tester, app, start: page);
+        expect(find.text(home), findsOne, reason: '$person $page');
+      }
+      expect(app.store.log.where((call) => call.contains('/admin/')), isEmpty);
+    }
+  });
+
+  testWidgets('the admin pages fit with large text', (tester) async {
+    for (final page in [...adminPages, '/products', '/products/987654321098', '/door']) {
+      await tester.pumpWidget(const SizedBox());
+      await openAsAdmin(tester, page, text: 2);
+      expect(tester.takeException(), isNull, reason: page);
+    }
+  });
+
   testWidgets('deleting the account asks first and then signs out', (tester) async {
     final app = await TestApp.create(signedInAs: 'shopper@example.com');
     await open(tester, app, start: '/account');

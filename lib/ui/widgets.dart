@@ -369,9 +369,12 @@ class LoadFailed extends StatelessWidget {
 
 /// Loads something, and shows it, a spinner or the reason it failed.
 class Loader<T> extends StatefulWidget {
-  const Loader({super.key, required this.load, required this.builder});
+  const Loader({super.key, required this.load, this.changes, required this.builder});
 
   final Future<T> Function() load;
+
+  /// Loads again each time this says that something changed.
+  final Listenable? changes;
 
   /// [reload] loads again while the old data stays on the screen.
   final Widget Function(BuildContext context, T data, Future<void> Function() reload) builder;
@@ -387,7 +390,14 @@ class _LoaderState<T> extends State<Loader<T>> {
   @override
   void initState() {
     super.initState();
+    widget.changes?.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    widget.changes?.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -593,3 +603,77 @@ class _ActionFormState extends State<ActionForm> {
 void showNote(BuildContext context, String message) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(message)));
+
+/// Asks once more before something that cannot be undone or reaches other people.
+Future<void> showConfirm(
+  BuildContext context, {
+  required String title,
+  required String text,
+  required String action,
+  required String done,
+  required Future<void> Function() onConfirm,
+}) {
+  final messenger = ScaffoldMessenger.of(context);
+  return showAppSheet<void>(
+    context,
+    title: title,
+    child: Builder(
+      builder: (sheet) => ActionForm(
+        label: action,
+        look: Look.dark,
+        onSubmit: () async {
+          await onConfirm();
+          if (sheet.mounted) Navigator.pop(sheet);
+          messenger.showSnackBar(SnackBar(content: Text(done)));
+        },
+        after: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: AppButton('Cancel', look: Look.quiet, onPressed: () => Navigator.pop(sheet)),
+        ),
+        children: (_) => [Text(text, style: TextStyle(color: context.colors.onSurfaceVariant))],
+      ),
+    ),
+  );
+}
+
+/// One line in a list of things to do.
+class LinkRow extends StatelessWidget {
+  const LinkRow(
+    this.label, {
+    super.key,
+    this.icon,
+    required this.onTap,
+    this.leadsOn = false,
+    this.color,
+  });
+
+  final String label;
+  final IconData? icon;
+  final VoidCallback onTap;
+
+  /// Shows an arrow, because it opens another page.
+  final bool leadsOn;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.colors.outlineVariant)),
+      ),
+      child: Row(
+        children: [
+          if (icon != null) ...[Icon(icon, size: 22, color: color), const SizedBox(width: 14)],
+          Expanded(
+            child: Text(label, style: TextStyle(color: color)),
+          ),
+          if (leadsOn)
+            Icon(LucideIcons.chevronRight, size: 20, color: context.colors.onSurfaceVariant),
+        ],
+      ),
+    ),
+  );
+}

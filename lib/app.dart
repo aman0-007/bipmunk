@@ -6,11 +6,16 @@ import 'data/api.dart';
 import 'data/bag.dart';
 import 'data/models.dart';
 import 'pages/account.dart';
+import 'pages/activity.dart';
 import 'pages/auth.dart';
 import 'pages/bag.dart';
+import 'pages/dashboard.dart';
 import 'pages/door.dart';
+import 'pages/orders.dart';
 import 'pages/pass.dart';
 import 'pages/pay.dart';
+import 'pages/people.dart';
+import 'pages/product_form.dart';
 import 'pages/products.dart';
 import 'pages/receipts.dart';
 import 'pages/scan.dart';
@@ -34,9 +39,14 @@ class AppScope extends InheritedWidget {
 extension AppScopeShortcuts on BuildContext {
   Api get api => AppScope.of(this).api;
   Bag get bag => AppScope.of(this).bag;
+  bool get isAdmin => api.session.user?.isAdmin ?? false;
 }
 
-String homeOf(User user) => user.isStaff ? '/door' : '/scan';
+String homeOf(User user) => switch (user.role) {
+  UserRole.admin => '/dashboard',
+  UserRole.staff => '/door',
+  UserRole.shopper => '/scan',
+};
 
 class BipmunkApp extends StatefulWidget {
   const BipmunkApp({super.key, required this.api, required this.bag, this.start = '/'});
@@ -55,8 +65,24 @@ class _BipmunkAppState extends State<BipmunkApp> {
   /// Staff and admins check passes; only shoppers can shop. The API has the same rule.
   static const _staffPages = {'/door', '/products', '/account', '/account/password'};
 
-  static bool _isForStaff(String path) =>
-      _staffPages.contains(path) || path.startsWith('/products/');
+  static final _productPage = RegExp(r'^/products/(?!new$)[^/]+$');
+
+  /// Only for admins, next to the staff pages.
+  static final _adminPages = RegExp(
+    r'^/(dashboard|orders|orders/[^/]+|people|activity|products/new|products/[^/]+/edit)$',
+  );
+
+  static bool _mayOpen(User user, String path) {
+    final isForStaff = _staffPages.contains(path) || _productPage.hasMatch(path);
+    final isForAdmins = _adminPages.hasMatch(path);
+    return switch (user.role) {
+      UserRole.admin => isForStaff || isForAdmins,
+      UserRole.staff => isForStaff,
+      UserRole.shopper =>
+        path.startsWith('/account') ||
+            !(isForStaff || isForAdmins || _signedOutPages.contains(path)),
+    };
+  }
 
   late final _router = GoRouter(
     initialLocation: widget.start,
@@ -84,11 +110,17 @@ class _BipmunkAppState extends State<BipmunkApp> {
             ('/receipts', ReceiptsPage()),
             ('/door', DoorPage()),
             ('/products', ProductsPage()),
+            ('/dashboard', DashboardPage()),
           ])
             GoRoute(
               path: path,
               pageBuilder: (_, _) => NoTransitionPage(child: page),
             ),
+          GoRoute(
+            path: '/orders',
+            pageBuilder: (_, state) =>
+                NoTransitionPage(child: OrdersPage(status: state.uri.queryParameters['status'])),
+          ),
         ],
       ),
       GoRoute(path: '/pay', builder: (_, _) => const PayPage()),
@@ -102,6 +134,17 @@ class _BipmunkAppState extends State<BipmunkApp> {
       ),
       GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
       GoRoute(path: '/account/password', builder: (_, _) => const ChangePasswordPage()),
+      GoRoute(
+        path: '/orders/:id',
+        builder: (_, state) => OrderPage(orderId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/people', builder: (_, _) => const PeoplePage()),
+      GoRoute(path: '/activity', builder: (_, _) => const ActivityPage()),
+      GoRoute(path: '/products/new', builder: (_, _) => const AddProductPage()),
+      GoRoute(
+        path: '/products/:barcode/edit',
+        builder: (_, state) => EditProductPage(barcode: state.pathParameters['barcode']!),
+      ),
       GoRoute(
         path: '/products/:barcode',
         builder: (_, state) => ProductPage(barcode: state.pathParameters['barcode']!),
@@ -126,10 +169,7 @@ class _BipmunkAppState extends State<BipmunkApp> {
     final path = state.uri.path;
     if (path == '/reset-password') return null;
     if (user == null) return _signedOutPages.contains(path) ? null : '/login';
-    final isAllowed = user.isStaff
-        ? _isForStaff(path)
-        : path != '/door' && !path.startsWith('/products') && !_signedOutPages.contains(path);
-    return isAllowed ? null : homeOf(user);
+    return _mayOpen(user, path) ? null : homeOf(user);
   }
 
   @override

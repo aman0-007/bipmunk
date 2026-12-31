@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:http/http.dart' as http;
 import 'package:noctule/noctule.dart' show IssuerKey;
 
@@ -145,29 +146,142 @@ class Api {
 
   /// Staff only. One page of products by name, and whether there are more. The search covers the
   /// name, the barcode and the category. Only admins get products that are off sale.
-  Future<(List<StockItem>, bool)> getProducts({String search = '', int page = 1}) async {
+  Future<(List<StockItem>, bool)> getProducts({
+    String search = '',
+    int page = 1,
+    int pageSize = 30,
+  }) async {
     final query = Uri(
       queryParameters: {
         'page': '$page',
-        'pageSize': '30',
+        'pageSize': '$pageSize',
         'includeInactive': 'true',
         if (search.isNotEmpty) 'search': search,
       },
     ).query;
-    final result = await _send('GET', '/products?$query') as Map<String, dynamic>;
-    return (
-      [
-        for (final item in result['items'] as List)
-          StockItem.fromJson(item as Map<String, dynamic>),
-      ],
-      result['hasNextPage'] == true,
-    );
+    return _page('/products?$query', StockItem.fromJson);
   }
 
   /// Staff only. The details of one product.
   Future<StockItem> getStockItem(String barcode) async => StockItem.fromJson(
     await _send('GET', '/products/${Uri.encodeComponent(barcode)}') as Map<String, dynamic>,
   );
+
+  // The store, for admins only
+
+  /// Goes up after each change an admin makes, so that open pages load again.
+  final storeChanges = ValueNotifier(0);
+
+  Future<Object?> _change(String method, String path, [Object? body]) async {
+    final result = await _send(method, path, body: body);
+    storeChanges.value++;
+    return result;
+  }
+
+  Future<(List<T>, bool)> _page<T>(String path, T Function(Map<String, dynamic>) read) async {
+    final result = await _send('GET', path) as Map<String, dynamic>;
+    return (
+      [for (final item in result['items'] as List) read(item as Map<String, dynamic>)],
+      result['hasNextPage'] == true,
+    );
+  }
+
+  Future<void> addProduct({
+    required String barcode,
+    required String name,
+    required String category,
+    required int cents,
+    required int stock,
+  }) => _change('POST', '/products', {
+    'barcode': barcode,
+    'name': name,
+    'category': category,
+    'price': cents / 100,
+    'stockQuantity': stock,
+  });
+
+  Future<void> saveProduct(
+    String id, {
+    required String name,
+    required String category,
+    required int cents,
+    required bool isActive,
+  }) => _change('PUT', '/products/$id', {
+    'name': name,
+    'category': category,
+    'price': cents / 100,
+    'isActive': isActive,
+  });
+
+  /// Takes a product off sale. The API keeps it, because past orders point to it.
+  Future<void> removeProduct(String id) => _change('DELETE', '/products/$id');
+
+  /// Adds to the stock, or takes away with a negative number. Sales made meanwhile still count.
+  Future<void> changeStock(String id, int by) =>
+      _change('PATCH', '/products/$id/stock', {'delta': by});
+
+  /// One page of everyone's orders, newest first, and whether there are more.
+  Future<(List<Order>, bool)> getAllOrders({OrderStatus? status, int page = 1, int pageSize = 30}) {
+    final filter = status == null ? '' : '&status=${status.name}';
+    return _page('/admin/orders?page=$page&pageSize=$pageSize$filter', Order.fromJson);
+  }
+
+  /// Only for orders that are not paid. The things go back into stock.
+  Future<void> cancelOrder(String id) => _change('POST', '/admin/orders/$id/cancel');
+
+  Future<void> refundOrder(String id, {required String reason, required bool restock}) => _change(
+    'POST',
+    '/admin/orders/$id/refund',
+    {if (reason.isNotEmpty) 'reason': reason, 'restock': restock},
+  );
+
+  /// The person is signed out everywhere and gets the new role when they sign in again.
+  Future<void> setRole(String email, UserRole role) => _change('PUT', '/admin/users/role', {
+    'email': email.trim(),
+    'role': role == UserRole.staff ? 'Staff' : 'Shopper',
+  });
+
+  /// One page of what happened, newest first, and whether there is more.
+  Future<(List<Activity>, bool)> getActivity({String action = '', int page = 1}) => _page(
+    '/admin/audit-logs?page=$page&pageSize=30${action.isEmpty ? '' : '&action=$action'}',
+    Activity.fromJson,
+  );
+
+  /// Reads the orders of the last week, up to a thousand, and all products.
+  Future<StoreSummary> getSummary() async {
+    final now = DateTime.now();
+    final from = DateTime(now.year, now.month, now.day - StoreSummary.dayCount + 1);
+
+    Future<(List<Order>, bool)> readOrders() async {
+      final orders = <Order>[];
+      for (var page = 1; page <= 10; page++) {
+        final (items, hasMore) = await getAllOrders(page: page, pageSize: 100);
+        orders.addAll(items);
+        if (!hasMore || items.last.createdAt.isBefore(from)) return (orders, false);
+      }
+      return (orders, true);
+    }
+
+    Future<List<StockItem>> readProducts() async {
+      final products = <StockItem>[];
+      for (var page = 1; ; page++) {
+        final (items, hasMore) = await getProducts(page: page, pageSize: 100);
+        products.addAll(items);
+        if (!hasMore) return products;
+      }
+    }
+
+    final [found, products] = await Future.wait<Object>([readOrders(), readProducts()]);
+    final (orders, isPartial) = found as (List<Order>, bool);
+    return StoreSummary(
+      orders: orders,
+      products: products as List<StockItem>,
+      isPartial: isPartial,
+      now: now,
+    );
+  }
+
+  // Receipts
 
   /// Every order that was paid for, newest first.
   Future<List<Order>> getReceipts() async {

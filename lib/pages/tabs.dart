@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../ui/theme.dart';
 
-/// The main pages for shoppers or for staff, with their tabs along the bottom.
+/// The main pages for shoppers, staff or admins, with their tabs along the bottom.
 class TabsPage extends StatelessWidget {
   const TabsPage({super.key, required this.path, required this.child});
 
@@ -29,7 +29,12 @@ class TabsPage extends StatelessWidget {
               final count = context.bag.count;
               return Row(
                 children: [
-                  if (path == '/door' || path == '/products') ...[
+                  if (context.isAdmin) ...[
+                    _tab(context, '/dashboard', LucideIcons.chartNoAxesColumn, 'Dashboard'),
+                    _tab(context, '/orders', LucideIcons.receiptText, 'Orders'),
+                    _tab(context, '/products', LucideIcons.package, 'Products'),
+                    _tab(context, '/door', LucideIcons.scanQrCode, 'Door'),
+                  ] else if (path == '/door' || path == '/products') ...[
                     _tab(context, '/door', LucideIcons.scanQrCode, 'Door check'),
                     _tab(context, '/products', LucideIcons.package, 'Products'),
                   ] else ...[

@@ -7,9 +7,15 @@ import '../data/models.dart';
 /// A simple drawing of a product, made from its name and category. Nothing is stored or loaded, so
 /// new products get one too.
 class ProductPicture extends StatelessWidget {
-  const ProductPicture(this.item, {super.key, required this.size});
+  ProductPicture(StockItem item, {super.key, required this.size})
+    : name = item.name,
+      category = item.category;
 
-  final StockItem item;
+  /// For a product that is still being written down.
+  const ProductPicture.of(this.name, this.category, {super.key, required this.size});
+
+  final String name;
+  final String category;
   final double size;
 
   @override
@@ -22,10 +28,35 @@ class ProductPicture extends StatelessWidget {
         color: _backdrop,
         borderRadius: BorderRadius.circular(size > 100 ? 24 : 12),
       ),
-      child: CustomPaint(painter: _ProductPainter(item.name, item.category)),
+      child: CustomPaint(painter: _ProductPainter(name, category)),
     ),
   );
 }
+
+/// The categories that have drawings of their own.
+const productCategories = [
+  'Fruit and vegetables',
+  'Dairy',
+  'Eggs and bread',
+  'Rice and grains',
+  'Atta and flour',
+  'Dal and pulses',
+  'Oil and ghee',
+  'Salt and masala',
+  'Sugar and jaggery',
+  'Tea and coffee',
+  'Health drinks',
+  'Biscuits',
+  'Chips and namkeen',
+  'Noodles and breakfast',
+  'Spreads and sauces',
+  'Chocolate and sweets',
+  'Cold drinks',
+  'Water and soda',
+  'Personal care',
+  'Home care',
+  'Stationery',
+];
 
 /// What a product comes in.
 enum Pack {
@@ -393,7 +424,7 @@ class _ProductPainter extends CustomPainter {
   void _word(double x, double y, double width, Color background, {double max = 11}) {
     final text = TextPainter(
       text: TextSpan(
-        text: name.split(' ').first,
+        text: name.trim().split(' ').first,
         style: TextStyle(
           fontFamily: 'Onest',
           fontSize: 20,
@@ -404,6 +435,7 @@ class _ProductPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
+    if (text.width == 0) return text.dispose();
     final scale = min(max / 20, width / text.width);
     _canvas
       ..save()
@@ -867,7 +899,7 @@ class _ProductPainter extends CustomPainter {
       ..save()
       ..clipPath(heap);
     // The same name always gets the same pile.
-    final random = Random(name.length * 31 + name.codeUnitAt(0));
+    final random = Random(name.length * 31 + (name.isEmpty ? 0 : name.codeUnitAt(0)));
     final step = isLarge ? 8.5 : 6.0;
     for (var y = 26.0; y < 58; y += step * 0.75) {
       for (var x = 16.0; x < 86; x += step) {
