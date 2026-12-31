@@ -183,7 +183,7 @@ git clone https://github.com/aman0-007/bipmunk_api.git
 cd bipmunk_api
 ./scripts/new-env.sh        # writes .env with new secrets
 docker compose up -d --build
-docker compose --profile seed run --rm seeder
+docker compose --profile seed run --rm --build seeder
 ```
 
 The last line fills the store with Indian groceries and makes the accounts: `grep SEED_ .env`. On a server, one script does all
