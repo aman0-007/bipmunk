@@ -217,6 +217,12 @@ class FakeStore {
         return ok({'items': orders.reversed.toList(), 'hasNextPage': false});
       case 'POST /orders':
         if (accounts[_email]!.$2 != 'Shopper') return problem(403);
+        for (final item in (body['items'] as List).cast<Map<String, dynamic>>()) {
+          final product = products.values.firstWhere((p) => p['id'] == item['productId']);
+          if ((product['stockQuantity'] as int) < (item['quantity'] as int)) {
+            return problem(409, 'Insufficient stock.');
+          }
+        }
         final order = _orderByKey.putIfAbsent(request.headers['Idempotency-Key']!, () {
           final created = _newOrder(body['items'] as List);
           orders.add(created);

@@ -19,18 +19,41 @@ int _cents(Object? amount) => ((amount as num) * 100).round();
 DateTime? _date(Object? value) => value == null ? null : DateTime.parse(value as String).toLocal();
 
 class Product {
-  const Product({required this.id, required this.name, required this.cents});
+  const Product({
+    required this.id,
+    required this.name,
+    required this.cents,
+    this.barcode,
+    this.stock,
+  });
 
   Product.fromJson(Map<String, dynamic> json)
     : id = json['id'] as String,
       name = json['name'] as String,
-      cents = _cents(json['price']);
+      cents = _cents(json['price']),
+      barcode = json['barcode'] as String?,
+      stock = json['stockQuantity'] as int?;
 
   final String id;
   final String name;
   final int cents;
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'price': cents / 100};
+  // Both are missing in a bag that an older version of the app saved.
+  final String? barcode;
+
+  /// How many the store had when it was last asked.
+  final int? stock;
+
+  Product withStock(int stock) =>
+      Product(id: id, name: name, cents: cents, barcode: barcode, stock: stock);
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'price': cents / 100,
+    'barcode': barcode,
+    'stockQuantity': stock,
+  };
 }
 
 /// A product as the staff see it, with what shoppers do not need.

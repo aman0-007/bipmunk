@@ -5,6 +5,8 @@
     <!-- Sends and hears exit passes by sound. The QR code works without it. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <!-- Buzzes when something goes wrong. -->
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <application
         android:label="bipmunk"
         android:allowBackup="false"

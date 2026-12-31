@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/api.dart';
+import '../data/bag.dart';
 import '../format.dart';
 import 'theme.dart';
 
@@ -102,11 +103,15 @@ class QuantityStepper extends StatelessWidget {
     super.key,
     required this.name,
     required this.quantity,
+    this.isAtLimit = false,
     required this.onChanged,
   });
 
   final String name;
   final int quantity;
+
+  /// Whether there are no more to add.
+  final bool isAtLimit;
   final ValueChanged<int> onChanged;
 
   @override
@@ -128,7 +133,7 @@ class QuantityStepper extends StatelessWidget {
         AppIconButton(
           LucideIcons.plus,
           label: 'One more $name',
-          onPressed: () => onChanged(quantity + 1),
+          onPressed: isAtLimit ? null : () => onChanged(quantity + 1),
         ),
       ],
     ),
@@ -137,17 +142,9 @@ class QuantityStepper extends StatelessWidget {
 
 /// A product with its price and quantity.
 class BagRow extends StatelessWidget {
-  const BagRow({
-    super.key,
-    required this.name,
-    required this.cents,
-    required this.quantity,
-    required this.onChanged,
-  });
+  const BagRow(this.item, {super.key, required this.onChanged});
 
-  final String name;
-  final int cents;
-  final int quantity;
+  final BagItem item;
   final ValueChanged<int> onChanged;
 
   @override
@@ -157,13 +154,29 @@ class BagRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(name, style: context.text.titleMedium),
-            Text(money(cents), style: TextStyle(color: context.colors.onSurfaceVariant)),
+            Text(item.product.name, style: context.text.titleMedium),
+            Text(
+              money(item.product.cents),
+              style: TextStyle(color: context.colors.onSurfaceVariant),
+            ),
+            if (item.isAtLimit)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  item.product.stock == 0 ? 'Out of stock' : 'Only ${item.product.stock} left',
+                  style: TextStyle(color: context.colors.error),
+                ),
+              ),
           ],
         ),
       ),
       const SizedBox(width: 16),
-      QuantityStepper(name: name, quantity: quantity, onChanged: onChanged),
+      QuantityStepper(
+        name: item.product.name,
+        quantity: item.quantity,
+        isAtLimit: item.isAtLimit,
+        onChanged: onChanged,
+      ),
     ],
   );
 }

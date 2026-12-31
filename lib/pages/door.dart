@@ -1,10 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../app.dart';
+import '../data/signal.dart';
 import '../data/sound.dart';
 import '../data/verdict.dart';
 import '../ui/camera_view.dart';
@@ -32,7 +32,7 @@ class _DoorPageState extends State<DoorPage> {
     if (_isChecking) return;
     setState(() => _isChecking = true);
     final verdict = await verdictOf(context.api.checkExitPass(token));
-    (verdict.isOk ? HapticFeedback.mediumImpact() : HapticFeedback.heavyImpact()).ignore();
+    verdict.isOk ? Signal.ok() : Signal.failed();
     if (!mounted) return;
     setState(() {
       _isChecking = false;

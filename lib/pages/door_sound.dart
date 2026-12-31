@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:noctule/noctule.dart';
 
 import '../app.dart';
 import '../data/api.dart';
+import '../data/signal.dart';
 import '../data/sound.dart';
 import '../data/verdict.dart';
 import '../ui/sound_view.dart';
@@ -132,11 +132,11 @@ class _DoorSoundState extends State<_DoorSound> {
     _okTimer?.cancel();
     setState(() => _verdict = verdict);
     if (verdict.isOk) {
-      HapticFeedback.mediumImpact().ignore();
+      Signal.ok();
       // So that nobody takes it for the next shopper's answer.
       _okTimer = Timer(_showOkFor, () => setState(() => _verdict = null));
     } else {
-      HapticFeedback.heavyImpact().ignore();
+      Signal.failed();
     }
   }
 

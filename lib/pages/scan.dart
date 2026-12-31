@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../app.dart';
 import '../data/api.dart';
+import '../data/signal.dart';
 import '../format.dart';
 import '../ui/camera_view.dart';
 import '../ui/theme.dart';
@@ -51,10 +52,10 @@ class _ScanPageState extends State<ScanPage> {
     try {
       final product = await context.api.findProduct(code);
       bag.add(product);
-      HapticFeedback.mediumImpact().ignore();
-      SystemSound.play(SystemSoundType.click).ignore();
+      Signal.ok();
       _say('${product.name} added');
     } on ApiException catch (error) {
+      Signal.failed();
       if (error.status != 404) rethrow;
       throw const ApiException('This store does not know that barcode.', 404);
     }
@@ -119,9 +120,7 @@ class _ScanPageState extends State<ScanPage> {
                       children: [
                         if (bag.lastItem case final item?) ...[
                           BagRow(
-                            name: item.product.name,
-                            cents: item.product.cents,
-                            quantity: item.quantity,
+                            item,
                             onChanged: (quantity) => bag.setQuantity(item.product, quantity),
                           ),
                           const SizedBox(height: 12),

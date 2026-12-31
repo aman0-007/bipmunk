@@ -6,6 +6,7 @@ import 'package:bipmunk/pages/auth.dart';
 import 'package:bipmunk/pages/door.dart';
 import 'package:bipmunk/ui/widgets.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -26,6 +27,16 @@ Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
+}
+
+/// The beeps and buzzes from now on.
+List<String> recordSignals() {
+  final signals = <String>[];
+  const channel = MethodChannel('bipmunk/signal');
+  final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(channel, (call) async => signals.add(call.method));
+  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  return signals;
 }
 
 void main() {
@@ -202,6 +213,54 @@ void main() {
     expect(app.bag.count, 2);
   });
 
+  testWidgets('no more goes in the bag than the store has', (tester) async {
+    final camera = FakeCamera.install();
+    final signals = recordSignals();
+    final app = await TestApp.create(signedInAs: 'shopper@example.com');
+    app.store.products['987654321098']!['stockQuantity'] = 2;
+    await open(tester, app);
+    camera.show('987654321098');
+    await settle(tester);
+    expect(signals, ['beep']);
+    expect(find.text('Only 2 left'), findsNothing);
+
+    await tester.tap(find.byTooltip('One more Whole milk'));
+    await settle(tester);
+    expect(find.text('Only 2 left'), findsOne);
+    await tester.tap(find.byTooltip('One more Whole milk'));
+    await settle(tester);
+    expect(app.bag.count, 2);
+
+    // Scanning it again does not add it either.
+    await tester.tap(find.byTooltip('Type the barcode'));
+    await settle(tester);
+    await fill(tester, 'Barcode number', '987654321098');
+    await press(tester, 'Add to bag');
+    expect(find.text('Only 2 of Whole milk left.'), findsOne);
+    expect(app.bag.count, 2);
+    expect(signals, ['beep', 'buzz']);
+  });
+
+  testWidgets('the bag asks again how many are left', (tester) async {
+    final app = await TestApp.create(signedInAs: 'shopper@example.com');
+    final found = await app.api.findProduct('987654321098');
+    app.bag
+      ..add(found)
+      ..add(found)
+      ..add(found);
+    app.store.products['987654321098']!['stockQuantity'] = 1;
+    await open(tester, app, start: '/bag');
+    expect(find.text('Only 1 left'), findsOne);
+    await press(tester, 'Pay');
+    expect(find.text('To pay'), findsNothing);
+    await tester.tap(find.byTooltip('One less Whole milk'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('One less Whole milk'));
+    await settle(tester);
+    await press(tester, 'Pay');
+    expect(find.text('To pay'), findsOne);
+  });
+
   testWidgets('an email that is taken gets a helpful answer', (tester) async {
     await open(tester, await TestApp.create(), start: '/register');
     await fill(tester, 'Email', 'staff@example.com');
@@ -247,6 +306,7 @@ void main() {
   });
 
   testWidgets('staff let a pass through once', (tester) async {
+    final signals = recordSignals();
     final app = await TestApp.create(signedInAs: 'staff@example.com');
     final orderId = app.store.addPaidOrder();
     await open(tester, app);
@@ -267,6 +327,7 @@ void main() {
     await press(tester, 'Scan again');
     await check('nonsense');
     expect(find.text('Pass not valid'), findsOne);
+    expect(signals, ['beep', 'buzz', 'buzz']);
   });
 
   testWidgets('a pass sent by sound lets the shopper out', (tester) async {
@@ -339,6 +400,7 @@ void main() {
   });
 
   testWidgets('the door hears passes and lets each out once', (tester) async {
+    final signals = recordSignals();
     final sound = FakeSound.install();
     final app = await TestApp.create(signedInAs: 'staff@example.com');
     app.store
@@ -368,6 +430,7 @@ void main() {
     expect(find.text('Let them go'), findsOne);
     expect(find.text('Ready for the next, 2 let out'), findsOne);
     expect(app.store.calls('POST /orders/verify-exit/sound'), 4);
+    expect(signals, ['beep', 'buzz', 'buzz', 'beep']);
 
     await press(tester, 'Scan the QR code instead');
     expect(sound.isRunning('listen'), isFalse);

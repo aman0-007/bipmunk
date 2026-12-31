@@ -7,8 +7,20 @@ import '../ui/brand.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
-class BagPage extends StatelessWidget {
+class BagPage extends StatefulWidget {
   const BagPage({super.key});
+
+  @override
+  State<BagPage> createState() => _BagPageState();
+}
+
+class _BagPageState extends State<BagPage> {
+  @override
+  void initState() {
+    super.initState();
+    // After the first frame, because the bag tells other pages to build again.
+    WidgetsBinding.instance.addPostFrameCallback((_) => context.bag.refresh().ignore());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +54,11 @@ class BagPage extends StatelessWidget {
               ],
               SumLine('Total', money(bag.totalCents), style: context.text.headlineSmall),
               const SizedBox(height: 14),
-              AppButton('Pay', onPressed: () => context.push('/pay')),
+              if (bag.isOverLimit) ...[
+                const ErrorNote('The store has fewer left. Take some out to pay.'),
+                const SizedBox(height: 14),
+              ],
+              AppButton('Pay', onPressed: bag.isOverLimit ? null : () => context.push('/pay')),
             ],
           ),
           child: ListView.separated(
@@ -55,9 +71,7 @@ class BagPage extends StatelessWidget {
                 key: ValueKey(item.product.id),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: BagRow(
-                  name: item.product.name,
-                  cents: item.product.cents,
-                  quantity: item.quantity,
+                  item,
                   onChanged: (quantity) => bag.setQuantity(item.product, quantity),
                 ),
               );

@@ -124,6 +124,33 @@ void main() {
       expect(app.bag.count, 0);
     });
 
+    test('shows what is left when someone else was faster', () async {
+      final found = await app.api.findProduct('987654321098');
+      app.bag
+        ..add(found)
+        ..add(found);
+      app.store.products['987654321098']!['stockQuantity'] = 1;
+      await expectLater(app.bag.pay(698), failsWith('Insufficient stock'));
+      expect(app.bag.isOverLimit, isTrue);
+      expect(app.bag.count, 2);
+
+      app.bag.setQuantity(found, 1);
+      expect(app.bag.items.single.isAtLimit, isTrue);
+      expect((await app.bag.pay(349)).totalCents, 349);
+      expect(app.bag.count, 0);
+    });
+
+    test('an unpaid order does not count against the bag', () async {
+      final found = await app.api.findProduct('987654321098');
+      app.bag.add(found);
+      app.store.onCall = (call) =>
+          call == 'POST /payments/dummy/simulate' ? throw http.ClientException('offline') : null;
+      await expectLater(app.bag.pay(349), throwsA(anything));
+      app.store.products['987654321098']!['stockQuantity'] = 0;
+      await app.bag.refresh();
+      expect(app.bag.isOverLimit, isFalse);
+    });
+
     test('is paid for and emptied', () async {
       app.bag.add(milk);
       final order = await app.bag.pay(349);
