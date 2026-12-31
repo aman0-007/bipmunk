@@ -9,7 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// An in-memory store that follows the same rules as the SwiftScan API.
+/// An in-memory store that follows the same rules as the bipmunk API.
 class FakeStore {
   final accounts = {
     'shopper@example.com': ('password1', 'Shopper'),

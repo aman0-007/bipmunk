@@ -7,7 +7,7 @@ const APP_ID = 'com.bipmunk.app';
 
 /** Opens the app when it is installed, and otherwise comes back to the download. */
 export const openAppUrl = () => {
-  const fallback = encodeURIComponent(`${window.location.origin}/#download`);
+  const fallback = encodeURIComponent(`${window.location.origin}${window.location.pathname}#download`);
   return `intent://open#Intent;scheme=bipmunk;package=${APP_ID};S.browser_fallback_url=${fallback};end`;
 };
 

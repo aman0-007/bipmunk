@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/social-preview.png" alt="bipmunk. Scan, pay, walk out. Bip the chipmunk sings an exit pass to a chipmunk with a cap, who listens in a doorway." width="100%">
+  <img src="docs/brand/social-preview.png" alt="bipmunk. Scan, pay, walk out. Bip the chipmunk with full cheeks, next to groceries and a phone that scans a carton of oat milk." width="100%">
 </p>
 
 <p align="center">
@@ -8,11 +8,12 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/aman0-007/swiftscan/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/aman0-007/swiftscan/ci.yml?branch=main&style=flat-square&label=tests" alt="Test status"></a>
+  <a href="https://github.com/aman0-007/bipmunk/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/aman0-007/bipmunk/ci.yml?branch=main&style=flat-square&label=tests" alt="Test status"></a>
+  <a href="https://github.com/aman0-007/bipmunk/actions/workflows/website.yml"><img src="https://img.shields.io/github/actions/workflow/status/aman0-007/bipmunk/website.yml?branch=main&style=flat-square&label=website" alt="Website status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-c6e04f?style=flat-square" alt="MIT licence"></a>
-  <a href="https://github.com/aman0-007/swiftscan/stargazers"><img src="https://img.shields.io/github/stars/aman0-007/swiftscan?style=flat-square&color=d96a33" alt="GitHub stars"></a>
-  <a href="https://github.com/aman0-007/swiftscan/issues"><img src="https://img.shields.io/github/issues/aman0-007/swiftscan?style=flat-square&color=8a5636" alt="Open issues"></a>
-  <a href="https://github.com/aman0-007/swiftscan/commits/main"><img src="https://img.shields.io/github/last-commit/aman0-007/swiftscan?style=flat-square&color=231a15" alt="Last commit"></a>
+  <a href="https://github.com/aman0-007/bipmunk/stargazers"><img src="https://img.shields.io/github/stars/aman0-007/bipmunk?style=flat-square&color=d96a33" alt="GitHub stars"></a>
+  <a href="https://github.com/aman0-007/bipmunk/issues"><img src="https://img.shields.io/github/issues/aman0-007/bipmunk?style=flat-square&color=8a5636" alt="Open issues"></a>
+  <a href="https://github.com/aman0-007/bipmunk/commits/main"><img src="https://img.shields.io/github/last-commit/aman0-007/bipmunk?style=flat-square&color=231a15" alt="Last commit"></a>
 </p>
 
 <p align="center">
@@ -22,17 +23,19 @@
   <a href="https://react.dev"><img src="https://img.shields.io/badge/React-19-231a15?style=flat-square&logo=react&logoColor=61dafb" alt="React 19"></a>
   <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.8"></a>
   <a href="https://tailwindcss.com"><img src="https://img.shields.io/badge/Tailwind_CSS-4-06b6d4?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4"></a>
-  <a href="https://github.com/aman0-007/swiftscan_api"><img src="https://img.shields.io/badge/API-.NET_10-512bd4?style=flat-square&logo=dotnet&logoColor=white" alt="API: .NET 10"></a>
+  <a href="https://github.com/aman0-007/bipmunk_api"><img src="https://img.shields.io/badge/API-.NET_10-512bd4?style=flat-square&logo=dotnet&logoColor=white" alt="API: .NET 10"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/aman0-007/swiftscan/releases"><strong>📱 Get the app</strong></a>
+  <a href="https://aman0-007.github.io/bipmunk/"><strong>🐿️ See it live</strong></a>
   &nbsp;·&nbsp;
-  <a href="#get-started"><strong>🐿️ Get started</strong></a>
+  <a href="https://aman0-007.github.io/bipmunk/#download"><strong>📱 Get the app</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://aman0-007.github.io/swiftscan_api/"><strong>📖 API reference</strong></a>
+  <a href="#get-started"><strong>🛠️ Get started</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/aman0-007/swiftscan/issues/new"><strong>🐞 Report a bug</strong></a>
+  <a href="https://aman0-007.github.io/bipmunk_api/"><strong>📖 API reference</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/aman0-007/bipmunk/issues/new"><strong>🐞 Report a bug</strong></a>
 </p>
 
 Bip is the chipmunk in the pictures. Chipmunks carry their shopping in their cheeks, and nobody has ever
@@ -104,7 +107,7 @@ seen one stand in line.
 
 ```mermaid
 flowchart LR
-  App["Shopper's phone"] -- "order, pay, get a pass" --> API["SwiftScan API"]
+  App["Shopper's phone"] -- "order, pay, get a pass" --> API["bipmunk API"]
   App -. "QR code or sound" .-> Door["Door phone"]
   Door -- "may this one leave?" --> API
   Site["Website and admin"] --> API
@@ -122,8 +125,8 @@ Docker.
 **1. Start the API**
 
 ```sh
-git clone https://github.com/aman0-007/swiftscan_api.git
-cd swiftscan_api
+git clone https://github.com/aman0-007/bipmunk_api.git
+cd bipmunk_api
 cp .env.example .env        # fill in the secrets
 docker compose up -d --build
 docker compose --profile seed run --rm seeder
@@ -132,18 +135,14 @@ docker compose --profile seed run --rm seeder
 **2. Run the app**
 
 ```sh
-git clone https://github.com/aman0-007/swiftscan.git
-cd swiftscan
+git clone https://github.com/aman0-007/bipmunk.git
+cd bipmunk
+cp .env.example .env
 flutter pub get
-flutter run
+flutter run --dart-define-from-file=.env
 ```
 
-On an Android emulator the app finds the API by itself. For a real phone on a cable:
-
-```sh
-adb reverse tcp:5110 tcp:5110
-flutter run --dart-define=API_URL=http://localhost:5110
-```
+The example is set for the Android emulator. The file says what to change for a real phone.
 
 **3. Run the website**
 
@@ -162,7 +161,7 @@ footer five times. It is protected by the admin's sign-in, not by being hard to 
 
 ## Settings
 
-**The app**, passed with `--dart-define`:
+**The app**, in `.env` or passed with `--dart-define`:
 
 | Setting | Meaning |
 | --- | --- |
@@ -194,36 +193,45 @@ your privacy policy.
 
 ## Releasing
 
-GitHub builds a new APK whenever a change to the app reaches `main`, and publishes it as a release. A
-change to the website or the docs does not. The website always offers the newest release.
+GitHub does it all when something reaches `main`:
 
-Set it up once:
+| What changed | What happens |
+| --- | --- |
+| The app | A new APK is built, signed and published as a release. Then the website shows the new version |
+| The website | Only the website is published again |
+| Docs or tests | Only the tests run |
 
-1. Make a signing key, and keep it safe. Updates only install over an app signed with the same key.
+**Set it up once.** You need `openssl`, and the [GitHub command line tool](https://cli.github.com) saves you
+some typing:
 
-   ```sh
-   keytool -genkeypair -v -keystore release.jks -alias bipmunk -keyalg RSA -keysize 2048 -validity 10000
-   ```
+```sh
+gh auth login
+./scripts/setup-release.sh https://api.example.com   # the address of your API
+```
 
-2. In the repository settings, under Secrets and variables, Actions, add:
+This makes one signing key in `~/bipmunk-key`, stores it in the repository's secrets and starts the first
+release. **Keep a copy of that folder.** Phones only accept an update signed with the same key.
 
-   | Kind | Name | Value |
-   | --- | --- | --- |
-   | Variable | `API_URL` | Address of your API, with https |
-   | Variable | `TAX_RATE` | Only if you use it |
-   | Secret | `ANDROID_KEYSTORE` | What `base64 -w0 release.jks` prints |
-   | Secret | `ANDROID_KEYSTORE_PASSWORD` | The password of the key |
+| Kind | Name | Value |
+| --- | --- | --- |
+| Secret | `ANDROID_KEYSTORE` | The key, as base64 |
+| Secret | `ANDROID_KEYSTORE_PASSWORD` | Its password |
+| Variable | `API_URL` | Address of your API, with https |
+| Variable | `TAX_RATE` | Only if you use it |
 
-3. Under Actions, choose **Release the app** and **Run workflow** for the first one.
+Without `gh`, the script says where to paste them. Until they are set, no release is made and the website
+says that the app is coming soon. The first two numbers of a version come from `pubspec.yaml`, and GitHub
+counts the last one up.
 
-Until these are set, no release is made and the website says that the app is coming soon. The first two
-numbers of a version come from `pubspec.yaml`, and GitHub counts the last one up.
+The website is on GitHub Pages, which only holds files. To sign in to its admin pages, the API must be
+online, and its `FRONTEND_ORIGIN` must be the address of the website without a path, such as
+`https://aman0-007.github.io`.
 
 <details>
 <summary><strong>Build it on your own computer</strong></summary>
 <br>
 
-Put `release.jks` in `android` and create `android/key.properties`:
+Copy `release.jks` from `~/bipmunk-key` to `android` and create `android/key.properties`:
 
 ```properties
 storeFile=release.jks
@@ -246,10 +254,11 @@ flutter build apk --release --dart-define=API_URL=https://api.example.com
 | `lib/pages` | One file for each part of the app |
 | `lib/ui` | Colours, type, the logo and shared pieces |
 | `test` | App tests, with a stand-in for the store, the camera and the sound |
+| `scripts` | Sets up releases |
 | `website` | Landing page, password reset and the store admin |
 | [`docs`](docs/README.md) | Logos, chipmunks, screens and store pictures |
 
-The API has [its own repository](https://github.com/aman0-007/swiftscan_api).
+The API has [its own repository](https://github.com/aman0-007/bipmunk_api).
 
 ## Good to know
 

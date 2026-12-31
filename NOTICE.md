@@ -21,7 +21,7 @@ This holds wherever they appear: the pictures in [`docs`](docs), the app icons, 
 
 If you publish your own version, put your own name, icon and character in their place.
 
-To ask for permission, [open an issue](https://github.com/aman0-007/swiftscan/issues).
+To ask for permission, [open an issue](https://github.com/aman0-007/bipmunk/issues).
 
 ## Work by others
 

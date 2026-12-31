@@ -1,0 +1,75 @@
+name: Publish the website
+
+# When the website changes, and after each release of the app (release.yml calls this), so that the
+# download button gets the new version. Needs Settings, Pages, Source set to "GitHub Actions".
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '.github/workflows/website.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  website:
+    name: GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Look up the newest app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest"); then
+            jq -r '(.assets[] | select(.name | endswith(".apk"))) as $apk |
+              "VITE_APP_VERSION=\(.tag_name | ltrimstr("v"))",
+              "VITE_APP_URL=\($apk.browser_download_url)",
+              "VITE_APP_MEGABYTES=\($apk.size / 1000000 | round)"' <<< "$release" | tee -a "$GITHUB_ENV"
+          else
+            echo "::notice::There is no release yet, so the website says that the app is coming soon."
+          fi
+
+      # GitHub shows 404.html for addresses such as /admin, and the site takes it from there.
+      - name: Build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          VITE_API_BASE_URL: ${{ vars.API_URL }}
+          VITE_APP_REPO: ${{ github.repository }}
+        run: |
+          npm ci
+          npm run lint
+          npx vite build
+          cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website/dist
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -6,12 +6,12 @@ Thank you for helping. Bug reports, ideas, fixes and better wording are all welc
 
 ## Report a bug or share an idea
 
-[Open an issue](https://github.com/aman0-007/swiftscan/issues/new). For a bug, say what you did, what you
+[Open an issue](https://github.com/aman0-007/bipmunk/issues/new). For a bug, say what you did, what you
 expected and what happened, with your phone model and Android version. **Leave out passwords, exit passes
 and other people's data.**
 
 Found a security problem? Please use the
-[private report form](https://github.com/aman0-007/swiftscan/security/advisories/new). If it is not there,
+[private report form](https://github.com/aman0-007/bipmunk/security/advisories/new). If it is not there,
 open an issue that only says you found one, without the details.
 
 ## Change something
@@ -44,7 +44,7 @@ GitHub runs the same checks again.
 ## Good to know
 
 - **Keep it small.** One change in each pull request, and no new package when a few lines will do.
-- **The API** lives in [swiftscan_api](https://github.com/aman0-007/swiftscan_api). The app never decides
+- **The API** lives in [bipmunk_api](https://github.com/aman0-007/bipmunk_api). The app never decides
   whether something is paid or a pass is valid. The API does.
 - **Look and wording:** use the colours in `lib/ui/theme.dart` and `website/src/index.css`. Write in plain
   words, and check light, dark and large text.

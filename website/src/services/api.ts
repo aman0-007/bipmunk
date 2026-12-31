@@ -1,5 +1,5 @@
 /**
- * Single entry point for everything that talks to the SwiftScan API.
+ * Single entry point for everything that talks to the bipmunk API.
  */
 export * from './apiClient';
 export * from './session';

@@ -2,7 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { AuthResponse } from '../types';
 import { clearSession, getSession, setSession } from './session';
 
-// Empty means same-origin: server.ts forwards /api to the SwiftScan API.
+// Empty means same-origin: server.ts forwards /api to the bipmunk API.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 const clientConfig = {

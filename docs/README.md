@@ -47,6 +47,7 @@ Text is set in [Onest](https://fonts.google.com/specimen/Onest), the name in
 | --- | --- | --- |
 | [`brand/social-preview.png`](brand/social-preview.png) | 1280 × 640 | GitHub, under Settings, General, Social preview |
 | [`../website/public/preview.png`](../website/public/preview.png) | 1200 × 630 | Links to the website. Already set up |
+| [`social-preview.png`](https://github.com/aman0-007/bipmunk_api/blob/main/docs/social-preview.png) | 1280 × 640 | The same for the API, in its own repository |
 | [`store/play-icon.png`](store/play-icon.png) | 512 × 512 | Google Play, app icon |
 | [`store/feature-graphic.png`](store/feature-graphic.png) | 1024 × 500 | Google Play, feature graphic |
 

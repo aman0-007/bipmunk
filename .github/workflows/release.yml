@@ -1,7 +1,7 @@
 name: Release the app
 
-# Only when the app itself changes. The website always offers the newest release, so it follows by
-# itself. Run it by hand to publish for any other reason, such as a new API address.
+# Only when the app itself changes. Then the website is published again with the new version. Run it
+# by hand to publish for any other reason, such as a new API address.
 on:
   push:
     branches: [main]
@@ -15,6 +15,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 # One after another, so that the newest version is also the last one published.
 concurrency:
@@ -24,6 +26,8 @@ jobs:
   android:
     name: Android
     runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.settings.outputs.ready }}
     env:
       API_URL: ${{ vars.API_URL }}
       TAX_RATE: ${{ vars.TAX_RATE }}
@@ -91,3 +95,9 @@ jobs:
             --generate-notes --latest
         env:
           GH_TOKEN: ${{ github.token }}
+
+  website:
+    name: Website
+    needs: android
+    if: needs.android.outputs.ready
+    uses: ./.github/workflows/website.yml

@@ -24,7 +24,7 @@ class ApiException implements Exception {
 String errorText(Object error) =>
     error is ApiException ? error.message : 'Something went wrong. Please try again.';
 
-/// Everything the app asks of the SwiftScan API.
+/// Everything the app asks of the bipmunk API.
 class Api {
   Api(this.session, {http.Client? client, this.baseUrl = apiUrl})
     : _client = client ?? http.Client();
