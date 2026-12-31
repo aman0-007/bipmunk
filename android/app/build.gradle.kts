@@ -1,3 +1,5 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
 import java.util.Properties
 
 plugins {
@@ -49,6 +51,29 @@ android {
         release {
             // Without a release key the build is signed for testing only.
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) {
+        it.packaging.jniLibs.apply {
+            // Compressed, so that the download is half the size. The phone unpacks it once.
+            useLegacyPackaging.set(true)
+            // 64-bit phones only. Without these the app does not install on others, where it could not start.
+            excludes.addAll("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
+        }
+    }
+}
+
+// The icons in use are in lucide.ttf. These are six other weights of all of them.
+tasks.matching { it.name == "copyFlutterAssetsRelease" }.configureEach {
+    doLast {
+        val assets = outputs.files.asFileTree
+        assets.matching { include("**/LucideVariable-*.ttf") }.forEach { it.delete() }
+        assets.matching { include("**/FontManifest.json") }.forEach { list ->
+            val fonts = JsonSlurper().parse(list) as List<*>
+            list.writeText(JsonOutput.toJson(fonts.filterNot { "LucideVariable-" in it.toString() }))
         }
     }
 }

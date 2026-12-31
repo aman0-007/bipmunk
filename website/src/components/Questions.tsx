@@ -27,7 +27,7 @@ const QUESTIONS = [
   },
   {
     question: 'Is there an iPhone app?',
-    answer: 'Not in the App Store yet. The Android app comes first, for Android 8 or newer.',
+    answer: 'Not in the App Store yet. The Android app comes first, for 64-bit phones with Android 8 or newer.',
   },
 ];
 

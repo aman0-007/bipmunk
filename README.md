@@ -242,6 +242,7 @@ Reset emails are sent by the API and link to the website's `/reset-password`. Se
 Sound comes from the [noctule](https://pub.dev/packages/noctule) package.
 
 - Both phones need Android 8 or newer, and the shopper and the door each allow the microphone.
+- The app is for 64-bit phones. Some older and cheaper ones are 32-bit and cannot install it.
 - Hold the phones within about 20 cm. A noisy shop or a thick case can get in the way.
 - iPhones show only the QR code, because noctule has no iPhone version yet.
 

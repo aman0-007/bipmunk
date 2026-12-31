@@ -83,7 +83,7 @@ jobs:
           keyAlias=bipmunk
           keyPassword=$KEYSTORE_PASSWORD
           END
-          flutter build apk --release --target-platform android-arm64,android-arm \
+          flutter build apk --release --target-platform android-arm64 \
             --build-name="$version" --build-number="$GITHUB_RUN_NUMBER" \
             --dart-define=API_URL="$API_URL" --dart-define=TAX_RATE="$TAX_RATE"
           mv build/app/outputs/flutter-apk/app-release.apk bipmunk.apk
