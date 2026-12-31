@@ -2,24 +2,40 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AudioLines,
+  ChartColumn,
   ChevronDown,
-  CreditCard,
   DoorOpen,
   LucideIcon,
   QrCode,
   ReceiptText,
   RefreshCw,
-  ScanBarcode,
   ShieldCheck,
   ShoppingBag,
   TicketCheck,
   WifiOff,
 } from 'lucide-react';
 import QRCode from 'qrcode';
+import bag from '../assets/screens/bag.webp';
+import bagDark from '../assets/screens/bag-dark.webp';
+import dashboard from '../assets/screens/dashboard.webp';
+import dashboardDark from '../assets/screens/dashboard-dark.webp';
+import door from '../assets/screens/door.webp';
+import doorDark from '../assets/screens/door-dark.webp';
+import offline from '../assets/screens/offline.webp';
+import offlineDark from '../assets/screens/offline-dark.webp';
+import products from '../assets/screens/products.webp';
+import productsDark from '../assets/screens/products-dark.webp';
+import receipt from '../assets/screens/receipt.webp';
+import receiptDark from '../assets/screens/receipt-dark.webp';
+import retry from '../assets/screens/retry.webp';
+import retryDark from '../assets/screens/retry-dark.webp';
+import { AppTour, Stop } from '../components/AppTour';
 import { Wordmark } from '../components/brand';
 import { DoorDemo } from '../components/DoorDemo';
 import { DownloadButton } from '../components/DownloadButton';
 import { FeedBip } from '../components/FeedBip';
+import { Steps } from '../components/Steps';
+import { buttonClass } from '../components/ui';
 import { useRelease } from '../hooks/useRelease';
 
 interface Point {
@@ -28,28 +44,65 @@ interface Point {
   text: string;
 }
 
-const STEPS: Point[] = [
-  { icon: ScanBarcode, title: 'Scan', text: 'Point your phone at the barcode as you pick things up.' },
-  { icon: CreditCard, title: 'Pay', text: 'See your total the whole time and pay on your phone.' },
-  { icon: QrCode, title: 'Walk out', text: 'Show your exit pass at the door, or let your phone sing it.' },
-];
-
 const DOOR_FEATURES: Point[] = [
   { icon: AudioLines, title: 'Sung, not shown', text: 'Hold two phones within 20 cm. The sound is almost too high to hear.' },
   { icon: QrCode, title: 'Or a QR code', text: 'It is always there, on every phone and in a noisy shop.' },
   { icon: TicketCheck, title: 'Works once', text: 'Scanned or heard, a pass lets one shopper out one time.' },
 ];
 
-const FEATURES: Point[] = [
-  { icon: ShoppingBag, title: 'A bag that adds up', text: 'Change how many you want and the total follows.' },
-  { icon: ReceiptText, title: 'Receipts in one place', text: 'They look like the paper ones, with everything you bought.' },
-  { icon: ShieldCheck, title: 'Never paid twice', text: 'If the connection drops while you pay, the app picks up the same order.' },
-  { icon: WifiOff, title: 'Your bag stays put', text: 'Lose signal or close the app. Your things are still there.' },
+const FOR_SHOPPERS: Stop[] = [
+  {
+    icon: ShoppingBag,
+    title: 'A bag that adds up',
+    text: 'Change how many you want and the total follows.',
+    screen: { light: bag, dark: bagDark, alt: 'The bag with three products, how many of each, and the total' },
+    mood: 'happy',
+  },
+  {
+    icon: ReceiptText,
+    title: 'Receipts in one place',
+    text: 'They look like the paper ones, with everything you bought.',
+    screen: { light: receipt, dark: receiptDark, alt: 'A receipt that looks like paper' },
+    mood: 'happy',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Never paid twice',
+    text: 'If the connection drops while you pay, the app picks up the same order.',
+    screen: { light: retry, dark: retryDark, alt: 'The pay page says that the phone is offline, and Pay can be tapped again' },
+    mood: 'listening',
+  },
+  {
+    icon: WifiOff,
+    title: 'Your bag stays put',
+    text: 'Lose signal or close the app. Your things are still there.',
+    screen: { light: offline, dark: offlineDark, alt: 'The scan page without signal, with four things still in the bag' },
+    mood: 'listening',
+  },
 ];
 
-const STORE_FEATURES: Point[] = [
-  { icon: DoorOpen, title: 'A quick door check', text: 'Staff scan the pass or listen for it, one shopper after another.' },
-  { icon: RefreshCw, title: 'Stock that keeps up', text: 'Each sale comes off the shelf count, and low stock stands out.' },
+const FOR_STORES: Stop[] = [
+  {
+    icon: DoorOpen,
+    title: 'A quick door check',
+    text: 'Staff scan the pass or listen for it, one shopper after another.',
+    screen: { light: door, dark: doorDark, alt: 'The door check says: Let them go. Paid, four things' },
+    mood: 'happy',
+  },
+  {
+    icon: RefreshCw,
+    title: 'Stock that keeps up',
+    text: 'Each sale comes off the shelf count, and low stock stands out.',
+    screen: { light: products, dark: productsDark, alt: 'The products with their prices and what is left. One has none left' },
+    mood: 'listening',
+  },
+  {
+    icon: ChartColumn,
+    title: 'Sales at a glance',
+    text: 'See today, the last 7 days and what needs a look, on your phone or the web.',
+    screen: { light: dashboard, dark: dashboardDark, alt: 'The dashboard with the sales of today and a chart of the last 7 days' },
+    mood: 'happy',
+  },
 ];
 
 const QUESTIONS = [
@@ -84,7 +137,8 @@ const QUESTIONS = [
 const LINKS = [
   { href: '#how', label: 'How it works' },
   { href: '#door', label: 'At the door' },
-  { href: '#features', label: 'Features' },
+  { href: '#shoppers', label: 'For shoppers' },
+  { href: '#stores', label: 'For stores' },
   { href: '#questions', label: 'Questions' },
 ];
 
@@ -100,15 +154,7 @@ const PointItem: React.FC<Point> = ({ icon: Icon, title, text }) => (
   </li>
 );
 
-const Points: React.FC<{ points: Point[] }> = ({ points }) => (
-  <ul className="mt-8 grid gap-x-10 gap-y-9 sm:grid-cols-2">
-    {points.map((point) => (
-      <PointItem key={point.title} {...point} />
-    ))}
-  </ul>
-);
-
-const SECTION = 'scroll-mt-4 border-t border-line py-16 lg:py-20';
+const SECTION = 'scroll-mt-20 border-t border-line py-16 lg:py-20';
 
 export const Landing: React.FC = () => {
   const release = useRelease();
@@ -136,16 +182,16 @@ export const Landing: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-6xl px-6">
-      <header className="flex items-center justify-between gap-4 py-5">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-4 bg-bg py-4">
         <Wordmark />
-        <nav aria-label="Page" className="hidden gap-8 md:flex">
+        <nav aria-label="Page" className="hidden gap-7 lg:flex">
           {LINKS.map(({ href, label }) => (
             <a key={href} href={href} className="grid min-h-12 place-items-center">
               {label}
             </a>
           ))}
         </nav>
-        <a href="#download" className="grid min-h-12 place-items-center font-semibold">
+        <a href="#download" className={buttonClass('main', 'min-h-12!')}>
           Get the app
         </a>
       </header>
@@ -158,25 +204,16 @@ export const Landing: React.FC = () => {
               <br />
               walk out.
             </h1>
-            <p className="mt-5 mb-8 max-w-sm text-xl text-muted">
-              Scan as you shop and skip the till.
+            <p className="mt-5 max-w-sm text-xl text-muted">
+              Scan as you shop, pay on your phone and skip the till.
             </p>
-            <DownloadButton release={release} />
           </div>
           <FeedBip />
         </section>
 
         <section id="how" className={SECTION}>
           <Heading>How it works</Heading>
-          <ol className="mt-8 grid gap-10 md:grid-cols-3">
-            {STEPS.map(({ icon: Icon, title, text }) => (
-              <li key={title}>
-                <Icon className="size-8" aria-hidden="true" />
-                <h3 className="mt-4 text-xl font-semibold">{title}</h3>
-                <p className="mt-1 max-w-xs text-muted">{text}</p>
-              </li>
-            ))}
-          </ol>
+          <Steps />
         </section>
 
         <section id="door" className={SECTION}>
@@ -189,15 +226,12 @@ export const Landing: React.FC = () => {
           </ul>
         </section>
 
-        <section id="features" className={`${SECTION} grid gap-16 lg:grid-cols-2`}>
-          <div>
-            <Heading>For shoppers</Heading>
-            <Points points={FEATURES} />
-          </div>
-          <div>
-            <Heading>For stores</Heading>
-            <Points points={STORE_FEATURES} />
-          </div>
+        <section id="shoppers" className={SECTION}>
+          <AppTour title="For shoppers" stops={FOR_SHOPPERS} />
+        </section>
+
+        <section id="stores" className={SECTION}>
+          <AppTour title="For stores" stops={FOR_STORES} hasCap isPhoneLast />
         </section>
 
         <section id="questions" className={SECTION}>

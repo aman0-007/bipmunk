@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button } from './ui';
 
 // Sample goods, with prices in whole rupees.
-const SHELF: { name: string; rupees: number; picture: React.ReactNode }[] = [
+export const SHELF: { name: string; rupees: number; picture: React.ReactNode }[] = [
   {
     name: 'Oat milk',
     rupees: 280,

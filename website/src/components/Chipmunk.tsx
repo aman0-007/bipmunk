@@ -1,6 +1,6 @@
 import React from 'react';
 
-type Mood = 'singing' | 'listening' | 'happy';
+export type Mood = 'singing' | 'listening' | 'happy';
 
 const Cap = () => (
   <>

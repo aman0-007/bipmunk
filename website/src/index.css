@@ -87,6 +87,14 @@
     }
   }
 
+  --animate-appear: appear 0.35s ease-out;
+  @keyframes appear {
+    from {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+  }
+
   --font-sans: "Onest Variable", system-ui, sans-serif;
   --font-brand: "Outfit Variable", system-ui, sans-serif;
 }
