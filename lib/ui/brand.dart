@@ -44,26 +44,57 @@ class _IconPainter extends CustomPainter {
   bool shouldRepaint(_IconPainter oldDelegate) => false;
 }
 
-/// Bip the chipmunk, kept for rare moments: an empty bag, a paid one and the back of a receipt.
+enum BipMood { calm, singing, listening, happy }
+
+/// Bip the chipmunk, kept for rare moments: an empty bag, a paid one, the back of a receipt and
+/// passes sent by sound.
 class Bip extends StatelessWidget {
-  const Bip({super.key, required this.size});
+  const Bip({super.key, required this.size, this.mood = BipMood.calm});
 
   final double size;
+  final BipMood mood;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: Size(size, size * 0.84), painter: _BipPainter());
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(size, size * 0.84),
+    painter: _BipPainter(mood, fur: const Color(0xFFD96A33), hasCap: false),
+  );
+}
+
+/// Bip's colleague at the door, with a cap.
+class DoorBip extends StatelessWidget {
+  const DoorBip({super.key, required this.size, this.mood = BipMood.calm});
+
+  final double size;
+  final BipMood mood;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(size, size * 0.98),
+    painter: _BipPainter(mood, fur: const Color(0xFF8A5636), hasCap: true),
+  );
 }
 
 class _BipPainter extends CustomPainter {
+  const _BipPainter(this.mood, {required this.fur, required this.hasCap});
+
+  final BipMood mood;
+  final Color fur;
+  final bool hasCap;
+
   @override
   void paint(Canvas canvas, Size size) {
     canvas
       ..scale(size.width / 100)
-      ..translate(0, -8);
-    final fur = Paint()..color = const Color(0xFFD96A33);
+      ..translate(0, hasCap ? 6 : -8);
+    final fur = Paint()..color = this.fur;
     final dark = Paint()..color = ink;
     final cream = Paint()..color = const Color(0xFFFFF1D8);
+    final line = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
 
     final head = Path()
       ..moveTo(50, 14)
@@ -75,22 +106,40 @@ class _BipPainter extends CustomPainter {
       ..cubicTo(5, 53, 12, 44, 24, 42)
       ..cubicTo(24, 27, 32, 14, 50, 14)
       ..close();
-    canvas
-      ..drawCircle(const Offset(30, 27), 11, fur)
-      ..drawCircle(const Offset(70, 27), 11, fur)
-      ..drawPath(head, fur);
-
-    // The stripes start at the edge of the head.
-    canvas
-      ..save()
-      ..clipPath(head);
-    for (final (left, bottom) in [(37.0, 37.0), (47.0, 44.0), (57.0, 37.0)]) {
-      canvas.drawRRect(RRect.fromLTRBR(left, 5, left + 6, bottom, const Radius.circular(3)), dark);
+    if (!hasCap) {
+      canvas
+        ..drawCircle(const Offset(30, 27), 11, fur)
+        ..drawCircle(const Offset(70, 27), 11, fur);
     }
-    canvas.restore();
+    canvas.drawPath(head, fur);
+
+    if (hasCap) {
+      _drawCap(canvas);
+    } else {
+      // The stripes start at the edge of the head.
+      canvas
+        ..save()
+        ..clipPath(head);
+      for (final (left, bottom) in [(37.0, 37.0), (47.0, 44.0), (57.0, 37.0)]) {
+        canvas.drawRRect(
+          RRect.fromLTRBR(left, 5, left + 6, bottom, const Radius.circular(3)),
+          dark,
+        );
+      }
+      canvas.restore();
+    }
 
     for (final x in [36.0, 64.0]) {
-      canvas.drawCircle(Offset(x, 55), 4.5, dark);
+      if (mood == BipMood.singing || mood == BipMood.happy) {
+        canvas.drawPath(
+          Path()
+            ..moveTo(x - 5.5, 56.5)
+            ..quadraticBezierTo(x, 50.5, x + 5.5, 56.5),
+          line,
+        );
+      } else {
+        canvas.drawCircle(Offset(x, 55), 4.5, dark);
+      }
     }
     for (final x in [28.0, 72.0]) {
       canvas.drawCircle(Offset(x, 70), 11.5, cream);
@@ -107,8 +156,55 @@ class _BipPainter extends CustomPainter {
           ..strokeWidth = 2
           ..strokeJoin = StrokeJoin.round,
       );
+
+    switch (mood) {
+      case BipMood.calm:
+        break;
+      case BipMood.listening:
+        canvas.drawCircle(const Offset(50, 76), 2.6, dark);
+      case BipMood.singing:
+        canvas
+          ..drawOval(Rect.fromCenter(center: const Offset(50, 77), width: 13, height: 14), dark)
+          ..drawOval(
+            Rect.fromCenter(center: const Offset(50, 80.5), width: 8, height: 5.6),
+            Paint()..color = const Color(0xFFF08A66),
+          );
+      case BipMood.happy:
+        canvas.drawPath(
+          Path()
+            ..moveTo(44, 74)
+            ..quadraticBezierTo(50, 80, 56, 74),
+          line,
+        );
+    }
+  }
+
+  /// Covers the top of the head and both ears, with the logo's "b" on the front.
+  static void _drawCap(Canvas canvas) {
+    final crown = Path()
+      ..moveTo(15, 35)
+      ..cubicTo(13, 10, 27, -5, 50, -5)
+      ..cubicTo(73, -5, 87, 10, 85, 35)
+      ..close();
+    final dark = Paint()..color = ink;
+    canvas
+      ..drawPath(crown, Paint()..color = lime)
+      // A darker peak, so that the cap also shows against lime and white.
+      ..drawRRect(
+        RRect.fromLTRBR(8, 30, 92, 40, const Radius.circular(5)),
+        Paint()..color = const Color(0xFFA9C233),
+      )
+      ..save()
+      ..translate(40, 3)
+      ..scale(0.235);
+    canvas
+      ..drawRRect(RRect.fromLTRBR(0, 0, 9, 96, const Radius.circular(4.5)), dark)
+      ..drawRRect(RRect.fromLTRBR(17, 0, 35, 65, const Radius.circular(9)), dark)
+      ..drawCircle(const Offset(48, 65), 31, dark)
+      ..drawCircle(const Offset(56, 58), 6.5, Paint()..color = lime)
+      ..restore();
   }
 
   @override
-  bool shouldRepaint(_BipPainter oldDelegate) => false;
+  bool shouldRepaint(_BipPainter oldDelegate) => oldDelegate.mood != mood;
 }

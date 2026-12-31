@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:noctule/noctule.dart' show IssuerKey;
 
 import '../config.dart';
 import 'models.dart';
@@ -164,6 +165,18 @@ class Api {
   /// Staff only. Each pass works once.
   Future<ExitCheck> checkExitPass(String token) async => ExitCheck.fromJson(
     await _send('POST', '/orders/verify-exit', body: {'token': token.trim()})
+        as Map<String, dynamic>,
+  );
+
+  /// Staff only. The keys that recognise passes sent by sound, new each day.
+  Future<List<IssuerKey>> getSoundDoorKeys() async => [
+    for (final key in await _send('GET', '/orders/sound-door-keys') as List)
+      IssuerKey.fromJson(key as Map<String, dynamic>),
+  ];
+
+  /// Staff only. The number comes with a pass that this phone has heard.
+  Future<ExitCheck> checkSoundPass(int passNumber) async => ExitCheck.fromJson(
+    await _send('POST', '/orders/verify-exit/sound', body: {'passNumber': passNumber})
         as Map<String, dynamic>,
   );
 

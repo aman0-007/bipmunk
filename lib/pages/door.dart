@@ -5,13 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../app.dart';
-import '../data/api.dart';
-import '../format.dart';
+import '../data/sound.dart';
+import '../data/verdict.dart';
 import '../ui/camera_view.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
-
-typedef _Verdict = ({bool isOk, String title, String text, String? detail});
+import 'door_sound.dart';
 
 /// Staff check exit passes here.
 class DoorPage extends StatefulWidget {
@@ -22,29 +21,18 @@ class DoorPage extends StatefulWidget {
 }
 
 class _DoorPageState extends State<DoorPage> {
-  _Verdict? _verdict;
+  Verdict? _verdict;
   bool _isChecking = false;
-  bool _isTyping = false;
+
+  /// While a sheet for typing or listening is open.
+  bool _isAway = false;
 
   // Each pass works once, so a second check may only start after the first one has answered.
   Future<void> _check(String token) async {
     if (_isChecking) return;
     setState(() => _isChecking = true);
-    _Verdict verdict;
-    try {
-      final exit = await context.api.checkExitPass(token);
-      verdict = (
-        isOk: true,
-        title: 'Let them go',
-        text: 'Paid',
-        detail: '${things(exit.itemCount)}, ${money(exit.totalCents)}',
-      );
-      HapticFeedback.mediumImpact().ignore();
-    } catch (error) {
-      final (title, text) = _explain(error);
-      verdict = (isOk: false, title: title, text: text, detail: null);
-      HapticFeedback.heavyImpact().ignore();
-    }
+    final verdict = await verdictOf(context.api.checkExitPass(token));
+    (verdict.isOk ? HapticFeedback.mediumImpact() : HapticFeedback.heavyImpact()).ignore();
     if (!mounted) return;
     setState(() {
       _isChecking = false;
@@ -52,22 +40,8 @@ class _DoorPageState extends State<DoorPage> {
     });
   }
 
-  static (String, String) _explain(Object error) {
-    final status = error is ApiException ? error.status : null;
-    final reason = errorText(error);
-    return switch (status) {
-      409 when RegExp('used|verified').hasMatch(reason) => (
-        'Pass already used',
-        'Ask to see their receipt.',
-      ),
-      409 => ('Not paid', 'This order is not paid, or it was refunded.'),
-      400 || 401 || 404 => ('Pass not valid', 'It may be old. Ask them to open it again.'),
-      _ => ('Could not check', reason),
-    };
-  }
-
   Future<void> _type() async {
-    setState(() => _isTyping = true);
+    setState(() => _isAway = true);
     await showCodeSheet(
       context,
       title: 'Enter the code',
@@ -76,7 +50,13 @@ class _DoorPageState extends State<DoorPage> {
       action: 'Check pass',
       onSubmit: _check,
     );
-    if (mounted) setState(() => _isTyping = false);
+    if (mounted) setState(() => _isAway = false);
+  }
+
+  Future<void> _listen() async {
+    setState(() => _isAway = true);
+    await showDoorSoundSheet(context);
+    if (mounted) setState(() => _isAway = false);
   }
 
   @override
@@ -91,10 +71,19 @@ class _DoorPageState extends State<DoorPage> {
         label: 'Account',
         onPressed: () => context.push('/account'),
       ),
-      footer: Text(
-        'Hold the shopper’s pass inside the frame.',
-        textAlign: TextAlign.center,
-        style: TextStyle(color: context.colors.onSurfaceVariant),
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'Hold the shopper’s pass inside the frame.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: context.colors.onSurfaceVariant),
+          ),
+          if (hasSound) ...[
+            const SizedBox(height: 12),
+            AppButton('Listen instead', look: Look.dark, onPressed: _listen),
+          ],
+        ],
       ),
       child: CameraView(
         formats: const [BarcodeFormat.qrCode],
@@ -102,7 +91,7 @@ class _DoorPageState extends State<DoorPage> {
         typeLabel: 'Enter the code',
         onType: _type,
         onCode: _check,
-        isPaused: _isChecking || _isTyping,
+        isPaused: _isChecking || _isAway,
         isBusy: _isChecking,
       ),
     );
@@ -112,7 +101,7 @@ class _DoorPageState extends State<DoorPage> {
 class _VerdictPage extends StatelessWidget {
   const _VerdictPage(this.verdict, {required this.onNext});
 
-  final _Verdict verdict;
+  final Verdict verdict;
   final VoidCallback onNext;
 
   @override

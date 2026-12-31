@@ -1,12 +1,14 @@
 import 'package:bipmunk/data/api.dart';
 import 'package:bipmunk/data/models.dart';
 import 'package:bipmunk/ui/widgets.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'fake_camera.dart';
+import 'fake_sound.dart';
 import 'fake_store.dart';
 
 const milk = Product(id: 'p2', name: 'Whole milk', cents: 349);
@@ -171,6 +173,122 @@ void main() {
     expect(find.text('Pass not valid'), findsOne);
   });
 
+  testWidgets('a pass sent by sound lets the shopper out', (tester) async {
+    final sound = FakeSound.install();
+    final app = await TestApp.create(signedInAs: 'shopper@example.com');
+    final orderId = app.store.addPaidOrder();
+    await open(tester, app, start: '/pass/$orderId');
+    await press(tester, 'Use sound instead');
+    expect(find.text('Hold near the door phone'), findsOne);
+    expect((sound.argumentsOf('sendToken')['key']! as Map)['subjectId'], 1);
+
+    // Nobody answers the first time.
+    await sound.answerTicket('noAnswer');
+    await settle(tester);
+    expect(find.text('The door did not hear you'), findsOne);
+    await press(tester, 'Try again');
+
+    // The door heard it, but only the store decides.
+    await sound.answerTicket('verified');
+    await settle(tester);
+    expect(find.text('Heard. Waiting for the store'), findsOne);
+    expect(find.text('You can go'), findsNothing);
+    app.store.orders.single['exitedAt'] = DateTime.now().toUtc().toIso8601String();
+    await settle(tester);
+    expect(find.text('You can go'), findsOne);
+    await press(tester, 'Done');
+    expect(find.text('Receipts'), findsWidgets);
+    expect(find.text('Show pass'), findsNothing);
+  });
+
+  testWidgets('a pass goes on by itself after the app was hidden', (tester) async {
+    final sound = FakeSound.install();
+    final app = await TestApp.create(signedInAs: 'shopper@example.com');
+    await open(tester, app, start: '/pass/${app.store.addPaidOrder()}');
+    await press(tester, 'Use sound instead');
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await settle(tester);
+    expect(sound.isRunning('sendToken'), isFalse);
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await settle(tester);
+    expect(sound.isRunning('sendToken'), isTrue);
+    expect(find.text('Hold near the door phone'), findsOne);
+
+    await press(tester, 'Show the QR code instead');
+    expect(find.byType(QrImageView), findsOne);
+    expect(sound.isRunning('sendToken'), isFalse);
+  });
+
+  testWidgets('sound says what is in the way', (tester) async {
+    final sound = FakeSound.install()..problem = {'code': 'speakerMuted', 'advice': ''};
+    final app = await TestApp.create(signedInAs: 'shopper@example.com');
+    await open(tester, app, start: '/pass/${app.store.addPaidOrder()}');
+    await press(tester, 'Use sound instead');
+    expect(find.text('Turn up the volume'), findsOne);
+    sound.problem = null;
+    await press(tester, 'Try again');
+    expect(find.text('Hold near the door phone'), findsOne);
+  });
+
+  testWidgets('the door hears passes and lets each out once', (tester) async {
+    final sound = FakeSound.install();
+    final app = await TestApp.create(signedInAs: 'staff@example.com');
+    app.store
+      ..addPaidOrder()
+      ..addPaidOrder();
+    await open(tester, app);
+    await press(tester, 'Listen instead');
+    expect(find.text('Waiting for a pass'), findsOne);
+    expect(sound.argumentsOf('listen')['singleUse'], isFalse);
+
+    await sound.hear('accepted', 1);
+    await sound.hear('repeated', 1);
+    await settle(tester);
+    expect(find.text('Let them go'), findsOne);
+    expect(find.text(r'1 thing, $3.49'), findsOne);
+    await tester.pump(const Duration(seconds: 6));
+    expect(find.text('Listening'), findsOne);
+
+    await sound.hear('accepted', 1);
+    await settle(tester);
+    expect(find.text('Pass already used'), findsOne);
+
+    // Two at once are both checked.
+    await sound.hear('accepted', 9);
+    await sound.hear('accepted', 2);
+    await settle(tester);
+    expect(find.text('Let them go'), findsOne);
+    expect(find.text('Ready for the next, 2 let out'), findsOne);
+    expect(app.store.calls('POST /orders/verify-exit/sound'), 4);
+
+    await press(tester, 'Scan the QR code instead');
+    expect(sound.isRunning('listen'), isFalse);
+  });
+
+  testWidgets('phones without Noctule only offer the QR code', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    try {
+      final app = await TestApp.create(signedInAs: 'shopper@example.com');
+      await open(tester, app, start: '/pass/${app.store.addPaidOrder()}');
+      expect(find.byType(QrImageView), findsOne);
+      expect(find.text('Use sound instead'), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('staff cannot shop', (tester) async {
     final app = await TestApp.create(signedInAs: 'staff@example.com');
     final orderId = app.store.addPaidOrder();
@@ -230,6 +348,7 @@ void main() {
   });
 
   testWidgets('every page fits with large text', (tester) async {
+    final sound = FakeSound.install();
     final app = await TestApp.create(signedInAs: 'shopper@example.com');
     final orderId = app.store.addPaidOrder();
     app.bag.add(milk);
@@ -248,11 +367,26 @@ void main() {
       expect(tester.takeException(), isNull, reason: page);
     }
 
+    // The sheets scroll, also with a verdict on them.
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, app, start: '/pass/$orderId', text: 2);
+    await press(tester, 'Use sound instead');
+    expect(tester.takeException(), isNull);
+
     final staff = await TestApp.create(signedInAs: 'staff@example.com');
     for (final page in ['/door', '/account']) {
       await tester.pumpWidget(const SizedBox());
       await open(tester, staff, start: page, text: 2);
       expect(tester.takeException(), isNull, reason: page);
     }
+    staff.store.addPaidOrder();
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, staff, text: 2);
+    await press(tester, 'Listen instead');
+    await sound.hear('accepted', 1);
+    await settle(tester);
+    expect(find.text('Let them go'), findsOne);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
   });
 }

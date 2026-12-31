@@ -1,3 +1,5 @@
+import 'package:noctule/noctule.dart' show TokenKey;
+
 enum UserRole { shopper, staff, admin }
 
 class User {
@@ -82,10 +84,17 @@ class Order {
 class ExitPass {
   ExitPass.fromJson(Map<String, dynamic> json)
     : token = json['token'] as String,
-      expiresAt = _date(json['expiresAt'])!;
+      expiresAt = _date(json['expiresAt'])!,
+      soundTicket = json['soundTicket'] == null
+          ? null
+          : TokenKey.fromJson(json['soundTicket'] as Map<String, dynamic>);
 
+  /// Shown as a QR code.
   final String token;
   final DateTime expiresAt;
+
+  /// The same pass, for sending by sound.
+  final TokenKey? soundTicket;
 }
 
 class ExitCheck {

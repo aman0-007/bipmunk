@@ -118,17 +118,13 @@ class FakeStore {
         order['paidAt'] = DateTime.now().toUtc().toIso8601String();
         return ok({});
       case 'POST /orders/verify-exit':
-        final order = orders.where((order) => 'pass-${order['id']}' == body['token']).firstOrNull;
-        if (order == null) return problem(401, 'Exit pass is not valid.');
-        if (order['exitedAt'] != null) return problem(409, 'Exit pass has already been used.');
-        order['exitedAt'] = DateTime.now().toUtc().toIso8601String();
-        return ok({
-          'totalAmount': order['totalAmount'],
-          'itemCount': (order['items'] as List).fold<int>(
-            0,
-            (sum, item) => sum + ((item as Map)['quantity'] as int),
-          ),
-        });
+        return _letOut(orders.where((order) => 'pass-${order['id']}' == body['token']).firstOrNull);
+      case 'POST /orders/verify-exit/sound':
+        return _letOut(orders.elementAtOrNull((body['passNumber'] as int) - 1));
+      case 'GET /orders/sound-door-keys':
+        return ok([
+          {'domainId': 1, 'secret': 'ZG9vcg==', 'validFrom': 0, 'validUntil': 4102444800},
+        ]);
     }
     if (parts[1] == 'products') {
       final product = products[parts[2]];
@@ -141,11 +137,31 @@ class FakeStore {
         'exit-pass' => ok({
           'token': 'pass-${order['id']}',
           'expiresAt': DateTime.now().add(passLife).toUtc().toIso8601String(),
+          'soundTicket': {
+            'purpose': 'ticket',
+            'domainId': 1,
+            'subjectId': orders.indexOf(order) + 1,
+            'secret': 'dGlja2V0',
+            'validUntil': 4102444800,
+          },
         }),
         _ => ok(order),
       };
     }
     return problem(404, 'Not found.');
+  }
+
+  http.Response _letOut(Map<String, dynamic>? order) {
+    if (order == null) return problem(404, 'Order was not found.');
+    if (order['exitedAt'] != null) return problem(409, 'Exit pass has already been used.');
+    order['exitedAt'] = DateTime.now().toUtc().toIso8601String();
+    return ok({
+      'totalAmount': order['totalAmount'],
+      'itemCount': (order['items'] as List).fold<int>(
+        0,
+        (sum, item) => sum + ((item as Map)['quantity'] as int),
+      ),
+    });
   }
 
   Map<String, dynamic> _newOrder(List items) {

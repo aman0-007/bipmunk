@@ -2,6 +2,9 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Codes can also be typed, so phones without a camera may install the app. -->
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- Sends and hears exit passes by sound. The QR code works without it. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application
         android:label="bipmunk"
         android:allowBackup="false"

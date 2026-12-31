@@ -3,14 +3,17 @@ import 'dart:async';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:noctule/noctule.dart' show TokenKey;
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../app.dart';
 import '../data/models.dart';
+import '../data/sound.dart';
 import '../format.dart';
 import '../ui/brand.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
+import 'pass_sound.dart';
 
 /// The code staff scan at the door, renewed for as long as it is on the screen.
 class PassPage extends StatefulWidget {
@@ -84,6 +87,12 @@ class _PassPageState extends State<PassPage> {
     _load();
   }
 
+  Future<void> _sendBySound(TokenKey ticket) async {
+    final isOut = await showPassSoundSheet(context, orderId: widget.orderId, ticket: ticket);
+    if (!mounted) return;
+    isOut ? _close() : await _load();
+  }
+
   void _close() => context.go('/receipts');
 
   @override
@@ -92,10 +101,17 @@ class _PassPageState extends State<PassPage> {
     onPopInvokedWithResult: (didPop, _) => didPop ? null : _close(),
     child: AppPage(
       end: AppIconButton(LucideIcons.x, label: 'Close', onPressed: _close),
-      footer: AppButton(
-        'See receipt',
-        look: Look.quiet,
-        onPressed: () => context.push('/receipts/${widget.orderId}'),
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_pass?.soundTicket case final ticket? when hasSound && _error == null)
+            AppButton('Use sound instead', look: Look.dark, onPressed: () => _sendBySound(ticket)),
+          AppButton(
+            'See receipt',
+            look: Look.quiet,
+            onPressed: () => context.push('/receipts/${widget.orderId}'),
+          ),
+        ],
       ),
       child: _content(context),
     ),

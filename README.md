@@ -11,6 +11,8 @@ landing page and the store admin. Both use the
 Shoppers scan barcodes, pay, show their exit pass and look back at receipts. Staff and
 admins check exit passes at the door and cannot shop. Payments go through the API's test provider for now, so no real money moves.
 
+The app runs on Android 8 or newer.
+
 You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or newer and the API running.
 
 ```sh
@@ -31,6 +33,16 @@ flutter run --dart-define=API_URL=http://192.168.1.20:5110
 ```
 
 Check your changes with `flutter analyze` and `flutter test`.
+
+### Passes by sound
+
+A shopper can also send the exit pass by sound, with [noctule](https://pub.dev/packages/noctule). The
+door's phone hears it, and the API decides whether the order may leave, so a pass works once whether it
+is scanned or heard. It needs the microphone, and phones held within about 20 cm. The QR code always
+stays available, and iPhones only show that.
+
+Before you publish the app, try it with your own phones at the real door, and mention the microphone in
+your privacy policy.
 
 ### Where things are
 
