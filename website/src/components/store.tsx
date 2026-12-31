@@ -2,9 +2,28 @@ import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PagedResult } from '../types';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { pictureUrl } from '../services/api';
 import { FIELD_CLASS, IconButton } from './ui';
 
 // Shared parts of the store pages.
+
+/** The same square as in the app. The backdrop shows while the drawing loads, or when it cannot. */
+export const ProductPicture: React.FC<{ name: string; category: string; className: string }> = ({
+  name,
+  category,
+  className,
+}) => (
+  <span className={`block shrink-0 overflow-hidden rounded-xl bg-[#e6e2d6] ${className}`}>
+    <img
+      key={`${name}/${category}`}
+      src={pictureUrl(name, category)}
+      alt=""
+      loading="lazy"
+      className="size-full"
+      onError={(event) => (event.currentTarget.hidden = true)}
+    />
+  </span>
+);
 
 export const StoreHead: React.FC<{
   title: string;

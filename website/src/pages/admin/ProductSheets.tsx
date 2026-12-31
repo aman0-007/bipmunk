@@ -1,10 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { Barcode } from '../../components/Barcode';
+import { ProductPicture } from '../../components/store';
 import { Button, Checkbox, Choice, ErrorNote, Field, Sheet } from '../../components/ui';
 import { useAction } from '../../hooks/useAction';
 import {
   adjustProductStock,
   createProduct,
+  removeProduct,
   updateProduct,
 } from '../../services/api';
 import { Product } from '../../types';
@@ -68,6 +71,31 @@ export const StockSheet: React.FC<SheetProps & { product: Product }> = ({
   );
 };
 
+/** The categories that the app has drawings for. Any other name works too. */
+const CATEGORIES = [
+  'Fruit and vegetables',
+  'Dairy',
+  'Eggs and bread',
+  'Rice and grains',
+  'Atta and flour',
+  'Dal and pulses',
+  'Oil and ghee',
+  'Salt and masala',
+  'Sugar and jaggery',
+  'Tea and coffee',
+  'Health drinks',
+  'Biscuits',
+  'Chips and namkeen',
+  'Noodles and breakfast',
+  'Spreads and sauces',
+  'Chocolate and sweets',
+  'Cold drinks',
+  'Water and soda',
+  'Personal care',
+  'Home care',
+  'Stationery',
+];
+
 /** Adds a product, or changes one when it is given. */
 export const ProductSheet: React.FC<SheetProps & { product?: Product }> = ({
   product,
@@ -79,8 +107,44 @@ export const ProductSheet: React.FC<SheetProps & { product?: Product }> = ({
   const [category, setCategory] = useState(product?.category ?? '');
   const [price, setPrice] = useState(product ? product.price.toFixed(2) : '');
   const [stock, setStock] = useState('');
+  const [drawn, setDrawn] = useState({ name, category });
   const [isActive, setIsActive] = useState(product?.isActive ?? true);
+  const [isRemoving, setIsRemoving] = useState(false);
   const { isBusy, error, run } = useAction();
+
+  // The drawing follows once the typing stops.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDrawn({ name, category }), 400);
+    return () => window.clearTimeout(timer);
+  }, [name, category]);
+
+  if (product && isRemoving) {
+    const remove = () =>
+      run(async () => {
+        await removeProduct(product.id);
+        toast.success(`${product.name} removed.`);
+        onSaved();
+      });
+    return (
+      <Sheet title={`Remove ${product.name}?`} onClose={onClose}>
+        <div className="grid gap-5">
+          <p className="text-muted">
+            Shoppers can no longer buy it. Past receipts still show it, and you can put it back on
+            sale later.
+          </p>
+          {error && <ErrorNote>{error}</ErrorNote>}
+          <div className="grid gap-1.5">
+            <Button look="dark" isBusy={isBusy} onClick={remove}>
+              Remove product
+            </Button>
+            <Button look="quiet" onClick={() => setIsRemoving(false)}>
+              Go back
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+    );
+  }
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -107,8 +171,9 @@ export const ProductSheet: React.FC<SheetProps & { product?: Product }> = ({
   return (
     <Sheet title={product ? 'Edit product' : 'Add product'} onClose={onClose}>
       <form onSubmit={submit} className="grid gap-5">
+        <ProductPicture {...drawn} className="mx-auto size-32" />
         {product ? (
-          <p className="text-muted">Barcode {product.barcode}</p>
+          <Barcode code={product.barcode} />
         ) : (
           <Field
             label="Barcode"
@@ -134,9 +199,15 @@ export const ProductSheet: React.FC<SheetProps & { product?: Product }> = ({
           autoComplete="off"
           maxLength={100}
           placeholder="General"
+          list="categories"
           value={category}
           onChange={(event) => setCategory(event.target.value)}
         />
+        <datalist id="categories">
+          {CATEGORIES.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
         <div className="grid grid-cols-2 gap-3">
           <Field
             label="Price (₹)"
@@ -163,16 +234,23 @@ export const ProductSheet: React.FC<SheetProps & { product?: Product }> = ({
         </div>
         {product && (
           <div>
-            <Checkbox label="Shoppers can buy this" checked={isActive} onChange={setIsActive} />
+            <Checkbox label="On sale" checked={isActive} onChange={setIsActive} />
             <p className="text-[15px] text-muted">
-              Untick it to take the product off sale. Past receipts still show it.
+              When off, shoppers cannot buy it. Past receipts still show it.
             </p>
           </div>
         )}
         {error && <ErrorNote>{error}</ErrorNote>}
-        <Button type="submit" isBusy={isBusy}>
-          Save
-        </Button>
+        <div className="grid gap-1.5">
+          <Button type="submit" isBusy={isBusy}>
+            Save
+          </Button>
+          {product?.isActive && (
+            <Button look="danger" onClick={() => setIsRemoving(true)}>
+              Remove product
+            </Button>
+          )}
+        </div>
       </form>
     </Sheet>
   );

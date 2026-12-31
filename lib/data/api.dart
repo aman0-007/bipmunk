@@ -28,11 +28,11 @@ String errorText(Object error) =>
 /// Everything the app asks of the bipmunk API.
 class Api {
   Api(this.session, {http.Client? client, this.baseUrl = apiUrl})
-    : _client = client ?? http.Client();
+    : client = client ?? http.Client();
 
   final Session session;
   final String baseUrl;
-  final http.Client _client;
+  final http.Client client;
 
   static const _timeout = Duration(seconds: 15);
 
@@ -166,6 +166,12 @@ class Api {
   Future<StockItem> getStockItem(String barcode) async => StockItem.fromJson(
     await _send('GET', '/products/${Uri.encodeComponent(barcode)}') as Map<String, dynamic>,
   );
+
+  /// Where the drawing of a product is. It needs no sign-in.
+  String pictureUrl(String name, String category) =>
+      Uri.parse('$baseUrl/api/v1/product-pictures')
+          .replace(queryParameters: {'name': name, 'category': category})
+          .toString();
 
   // The store, for admins only
 
@@ -366,7 +372,7 @@ class Api {
         ..body = jsonEncode(body);
     }
     try {
-      return await _client.send(request).then(http.Response.fromStream).timeout(_timeout);
+      return await client.send(request).then(http.Response.fromStream).timeout(_timeout);
     } on Exception {
       throw const ApiException('You seem to be offline. Check your connection and try again.');
     }

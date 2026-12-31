@@ -100,7 +100,7 @@ seen one stand in line.
 **For the store**
 
 - **Door check:** staff scan passes, or listen for one after another. Each pass works once
-- **Products:** staff look up any product, with its picture, price, stock and a barcode to scan
+- **Products:** staff look up any product, with its picture (drawn by the API), price, stock and a barcode to scan
 - **Admin:** a dashboard with the sales of the week and what runs low, products to add, change and
   remove, orders with refunds, people and activity, in the app and on the website
 - **Password reset** by email

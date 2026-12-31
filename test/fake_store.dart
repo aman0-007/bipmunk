@@ -233,6 +233,12 @@ class FakeStore {
           {'domainId': 1, 'secret': 'ZG9vcg==', 'validFrom': 0, 'validUntil': 4102444800},
         ]);
     }
+    if (parts[1] == 'product-pictures') {
+      return http.Response(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="9" height="9"/></svg>',
+        200,
+      );
+    }
     if (parts[1] == 'admin') {
       final order = orders.firstWhere((order) => order['id'] == parts[3]);
       final isRefund = parts[4] == 'refund';

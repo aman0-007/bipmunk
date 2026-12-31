@@ -13,7 +13,10 @@ import { ResetPassword } from './pages/ResetPassword';
 const AdminLayout = lazy(() =>
   import('./pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout }))
 );
-const Stock = lazy(() => import('./pages/admin/Stock').then((m) => ({ default: m.Stock })));
+const Dashboard = lazy(() =>
+  import('./pages/admin/Dashboard').then((m) => ({ default: m.Dashboard }))
+);
+const Products = lazy(() => import('./pages/admin/Products').then((m) => ({ default: m.Products })));
 const Orders = lazy(() => import('./pages/admin/Orders').then((m) => ({ default: m.Orders })));
 const People = lazy(() => import('./pages/admin/People').then((m) => ({ default: m.People })));
 const Activity = lazy(() => import('./pages/admin/Activity').then((m) => ({ default: m.Activity })));
@@ -35,8 +38,10 @@ export default function App() {
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/admin" element={<AdminLayout />}>
-                <Route index element={<Navigate to="stock" replace />} />
-                <Route path="stock" element={<Stock />} />
+                <Route index element={<Navigate to="dashboard" replace />} />
+                <Route path="dashboard" element={<Dashboard />} />
+                <Route path="products" element={<Products />} />
+                <Route path="stock" element={<Navigate to="/admin/products" replace />} />
                 <Route path="orders" element={<Orders />} />
                 <Route path="people" element={<People />} />
                 <Route path="activity" element={<Activity />} />

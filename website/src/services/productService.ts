@@ -36,6 +36,11 @@ export async function updateProduct(
   return data;
 }
 
+/** Takes it off sale. The API keeps it, because past orders point to it. */
+export async function removeProduct(id: string): Promise<void> {
+  await apiClient.delete(`/products/${id}`);
+}
+
 /** Adds delta to the current stock; use a negative delta to remove stock. */
 export async function adjustProductStock(id: string, delta: number): Promise<Product> {
   const { data } = await apiClient.patch<Product>(`/products/${id}/stock`, { delta });

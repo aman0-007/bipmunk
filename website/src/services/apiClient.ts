@@ -5,6 +5,10 @@ import { clearSession, getSession, setSession } from './session';
 // Empty means same-origin: server.ts forwards /api to the bipmunk API.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
+/** The drawing of a product, which the API makes from its name and category. It needs no sign-in. */
+export const pictureUrl = (name: string, category: string) =>
+  `${API_BASE_URL}/api/v1/product-pictures?${new URLSearchParams({ name, category })}`;
+
 const clientConfig = {
   baseURL: `${API_BASE_URL}/api/v1`,
   timeout: 10000,

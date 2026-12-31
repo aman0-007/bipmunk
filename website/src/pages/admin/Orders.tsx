@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { OrderSummary } from '../../components/OrderSummary';
 import { Filter, Pager, RowButton, StoreHead, Table } from '../../components/store';
@@ -18,7 +19,7 @@ import { countItems, dayAndTime, money } from '../../lib/format';
 import { cancelOrder, getAllOrders, refundOrder } from '../../services/api';
 import { Order, OrderStatus } from '../../types';
 
-const STATUS: Record<OrderStatus, string> = {
+export const STATUS: Record<OrderStatus, string> = {
   Pending: 'Not paid',
   Completed: 'Paid',
   Refunded: 'Refunded',
@@ -38,9 +39,11 @@ const COLUMNS = [
 ];
 
 export const Orders: React.FC = () => {
-  const [query, setQuery] = useState<{ status: OrderStatus | ''; page: number }>({
-    status: '',
-    page: 1,
+  // The dashboard links to one status.
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState<{ status: OrderStatus | ''; page: number }>(() => {
+    const status = params.get('status') ?? '';
+    return { status: status in STATUS ? (status as OrderStatus) : '', page: 1 };
   });
   const [openOrder, setOpenOrder] = useState<Order | null>(null);
   const { data, error, isLoading, reload } = useLoad(
@@ -112,7 +115,7 @@ export const Orders: React.FC = () => {
   );
 };
 
-const OrderSheet: React.FC<{ order: Order; onClose: () => void; onChanged: () => void }> = ({
+export const OrderSheet: React.FC<{ order: Order; onClose: () => void; onChanged: () => void }> = ({
   order,
   onClose,
   onChanged,

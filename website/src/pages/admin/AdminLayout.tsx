@@ -1,14 +1,24 @@
 import React, { useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { Boxes, History, KeyRound, LogOut, LucideIcon, ReceiptText, UserCog } from 'lucide-react';
+import {
+  ChartNoAxesColumn,
+  History,
+  KeyRound,
+  LogOut,
+  LucideIcon,
+  Package,
+  ReceiptText,
+  UserCog,
+} from 'lucide-react';
 import { Wordmark } from '../../components/brand';
 import { IconButton } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { Login } from './Login';
 
 const LINKS: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: '/admin/stock', label: 'Stock', icon: Boxes },
+  { to: '/admin/dashboard', label: 'Dashboard', icon: ChartNoAxesColumn },
   { to: '/admin/orders', label: 'Orders', icon: ReceiptText },
+  { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/people', label: 'People', icon: UserCog },
   { to: '/admin/activity', label: 'Activity', icon: History },
 ];
@@ -49,7 +59,7 @@ export const AdminLayout: React.FC = () => {
         </div>
         <nav
           aria-label="Admin"
-          className="-mx-1 flex py-2 lg:mx-0 lg:flex-1 lg:flex-col lg:gap-1 lg:py-0"
+          className="-mx-4 flex overflow-x-auto px-3 py-2 lg:mx-0 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 lg:py-0"
         >
           {LINKS.map(({ to, label, icon: Icon }) => (
             <NavLink

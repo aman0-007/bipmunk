@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,8 +68,27 @@ class _ProductFormState extends State<_ProductForm> {
   final _stock = TextEditingController();
   late bool _isActive = _item?.isActive ?? true;
 
+  /// The name and category that the drawing shows. Follows the fields once the typing stops.
+  late (String, String) _drawn = (_name.text, _category.text);
+  Timer? _typing;
+
+  @override
+  void initState() {
+    super.initState();
+    _name.addListener(_onTyped);
+    _category.addListener(_onTyped);
+  }
+
+  void _onTyped() {
+    _typing?.cancel();
+    _typing = Timer(const Duration(milliseconds: 400), () {
+      setState(() => _drawn = (_name.text, _category.text));
+    });
+  }
+
   @override
   void dispose() {
+    _typing?.cancel();
     for (final field in [_barcode, _name, _category, _price, _stock]) {
       field.dispose();
     }
@@ -121,13 +142,7 @@ class _ProductFormState extends State<_ProductForm> {
       label: _item == null ? 'Add product' : 'Save',
       onSubmit: _save,
       children: (submit) => [
-        // The drawing follows what is typed.
-        Center(
-          child: ListenableBuilder(
-            listenable: Listenable.merge([_name, _category]),
-            builder: (_, _) => ProductPicture.of(_name.text, _category.text, size: 120),
-          ),
-        ),
+        Center(child: ProductPicture.of(_drawn.$1, _drawn.$2, size: 120)),
         if (_item case final item?)
           Text(
             'Barcode ${item.barcode}',

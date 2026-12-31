@@ -28,5 +28,5 @@ To ask for permission, [open an issue](https://github.com/aman0-007/bipmunk/issu
 - The fonts [Onest](assets/fonts/Onest-OFL.txt), [IBM Plex Mono](assets/fonts/IBMPlexMono-OFL.txt) and
   Outfit are under the SIL Open Font License.
 - Passes by sound use [noctule](https://pub.dev/packages/noctule), under Apache 2.0.
-- The drawings of products in the app are our own. The brand names on them belong to their owners.
+- The drawings of products, which the API makes, are our own. The brand names on them belong to their owners.
 - Other packages keep their own licences.

@@ -23,6 +23,9 @@ export interface Product {
   updatedAt: string;
 }
 
+/** With fewer than this, a product is running low. */
+export const LOW_STOCK = 10;
+
 export interface OrderItem {
   productId: string;
   productName: string;
