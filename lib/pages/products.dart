@@ -29,6 +29,9 @@ class _ProductsPageState extends State<ProductsPage> {
   /// What the list shows. Follows the field once the typing stops.
   String _query = '';
 
+  /// Whether the list also has the products that were removed.
+  bool _withOffSale = false;
+
   @override
   void dispose() {
     _typing?.cancel();
@@ -84,10 +87,21 @@ class _ProductsPageState extends State<ProductsPage> {
             ),
           ),
         ),
+        if (context.isAdmin)
+          Container(
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.only(bottom: 8),
+            child: ChoiceRow(
+              value: _withOffSale,
+              choices: const {false: 'On sale', true: 'Also removed'},
+              onChanged: (withOffSale) => setState(() => _withOffSale = withOffSale),
+            ),
+          ),
         Expanded(
           child: PagedList(
-            query: _query,
-            load: (page) => context.api.getProducts(search: _query, page: page),
+            query: (_query, _withOffSale),
+            load: (page) =>
+                context.api.getProducts(search: _query, withOffSale: _withOffSale, page: page),
             empty: _query.isEmpty
                 ? const Message(title: 'No products yet', text: 'An admin can add them.')
                 : const Message(title: 'No match', text: 'Try another name or barcode.'),
@@ -124,7 +138,7 @@ class ProductRow extends StatelessWidget {
                 children: [
                   Text(item.name, style: context.text.titleMedium),
                   const SizedBox(height: 2),
-                  Text(item.isActive ? item.barcode : '${item.barcode}, off sale', style: quiet),
+                  Text(item.isActive ? item.barcode : '${item.barcode}, removed', style: quiet),
                   const SizedBox(height: 2),
                   // The stock moves below the price when the text is large.
                   Wrap(
@@ -179,6 +193,24 @@ class ProductPage extends StatelessWidget {
     ),
   );
 
+  Future<void> _remove(BuildContext context, StockItem item) async {
+    var isRemoved = false;
+    await showConfirm(
+      context,
+      title: 'Remove ${item.name}?',
+      text:
+          'Shoppers can no longer buy it. Past receipts still show it. To put it back on sale '
+          'later, choose Also removed in the list.',
+      action: 'Remove product',
+      done: '${item.name} removed.',
+      onConfirm: () async {
+        await context.api.removeProduct(item.id);
+        isRemoved = true;
+      },
+    );
+    if (isRemoved && context.mounted) context.canPop() ? context.pop() : context.go('/products');
+  }
+
   Widget _details(BuildContext context, StockItem item, Future<void> Function() reload) =>
       RefreshIndicator(
         onRefresh: reload,
@@ -211,16 +243,7 @@ class ProductPage extends StatelessWidget {
                   'Remove product',
                   icon: LucideIcons.trash2,
                   color: context.colors.error,
-                  onTap: () => showConfirm(
-                    context,
-                    title: 'Remove ${item.name}?',
-                    text:
-                        'Shoppers can no longer buy it. Past receipts still show it, and you can '
-                        'put it back on sale later.',
-                    action: 'Remove product',
-                    done: '${item.name} removed.',
-                    onConfirm: () => context.api.removeProduct(item.id),
-                  ),
+                  onTap: () => _remove(context, item),
                 )
               else
                 LinkRow(

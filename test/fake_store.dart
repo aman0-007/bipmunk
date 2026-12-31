@@ -201,7 +201,8 @@ class FakeStore {
         final search = (query['search'] ?? '').toLowerCase();
         final found = [
           for (final product in products.values)
-            if (product['isActive'] == true || accounts[_email]!.$2 == 'Admin')
+            if (product['isActive'] == true ||
+                (query['includeInactive'] == 'true' && accounts[_email]!.$2 == 'Admin'))
               if ('${product['name']} ${product['barcode']} ${product['category']}'
                   .toLowerCase()
                   .contains(search))

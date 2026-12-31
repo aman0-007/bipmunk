@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import '../data/api.dart';
 import '../data/models.dart';
 import '../ui/camera_view.dart';
 import '../ui/product_picture.dart';
@@ -116,13 +117,25 @@ class _ProductFormState extends State<_ProductForm> {
         isActive: _isActive,
       );
     } else {
-      await context.api.addProduct(
-        barcode: _barcode.text.trim(),
-        name: name,
-        category: category,
-        cents: cents,
-        stock: int.parse(_stock.text.trim()),
-      );
+      final api = context.api;
+      final barcode = _barcode.text.trim();
+      try {
+        await api.addProduct(
+          barcode: barcode,
+          name: name,
+          category: category,
+          cents: cents,
+          stock: int.parse(_stock.text.trim()),
+        );
+      } on ApiException catch (error) {
+        if (error.status != 409) rethrow;
+        final known = await api.getStockItem(barcode);
+        if (known.isActive) rethrow;
+        throw ApiException(
+          'You removed ${known.name}, which has this barcode. Choose Also removed in the list, '
+          'open it and put it back on sale.',
+        );
+      }
     }
     if (!mounted) return;
     showNote(context, '$name saved.');

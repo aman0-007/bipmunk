@@ -145,9 +145,10 @@ class Api {
   }
 
   /// Staff only. One page of products by name, and whether there are more. The search covers the
-  /// name, the barcode and the category. Only admins get products that are off sale.
+  /// name, the barcode and the category. Only admins get products that are off sale, if they ask.
   Future<(List<StockItem>, bool)> getProducts({
     String search = '',
+    bool withOffSale = false,
     int page = 1,
     int pageSize = 30,
   }) async {
@@ -155,7 +156,7 @@ class Api {
       queryParameters: {
         'page': '$page',
         'pageSize': '$pageSize',
-        'includeInactive': 'true',
+        if (withOffSale) 'includeInactive': 'true',
         if (search.isNotEmpty) 'search': search,
       },
     ).query;

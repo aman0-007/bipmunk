@@ -4,6 +4,7 @@ import 'package:bipmunk/data/models.dart';
 import 'package:bipmunk/data/settings.dart';
 import 'package:bipmunk/pages/auth.dart';
 import 'package:bipmunk/pages/door.dart';
+import 'package:bipmunk/pages/products.dart';
 import 'package:bipmunk/ui/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -638,6 +639,31 @@ void main() {
     expect(product['isActive'], isTrue);
     await press(tester, 'Remove product');
     expect(product['isActive'], isFalse);
+
+    // Gone from the list, until the admin asks for it.
+    expect(find.byType(ProductsPage), findsOne);
+    expect(find.text('Fuji apples'), findsOne);
+    expect(find.text('Whole milk'), findsNothing);
+    // The notes about each change go away, one after another.
+    while (find.byType(SnackBar).evaluate().isNotEmpty) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await press(tester, 'Add product');
+    await fill(tester, 'Barcode', '987654321098');
+    await fill(tester, 'Name', 'Milk');
+    await fill(tester, 'Price (₹)', '4');
+    await fill(tester, 'How many in stock', '4');
+    final add = find.widgetWithText(TextButton, 'Add product').last;
+    await tester.ensureVisible(add);
+    await tester.tap(add);
+    await settle(tester);
+    expect(find.textContaining('You removed Whole milk'), findsOne);
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+
+    await press(tester, 'Also removed');
+    expect(find.text('987654321098, removed'), findsOne);
+    await press(tester, 'Whole milk');
     await tapRow('Put back on sale');
     await press(tester, 'Put back on sale');
     expect(product['isActive'], isTrue);
