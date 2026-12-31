@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type Mood = 'singing' | 'listening' | 'happy';
+export type Mood = 'singing' | 'listening' | 'happy' | 'curious';
 
 const Cap = () => (
   <>
@@ -12,6 +12,30 @@ const Cap = () => (
       <circle cx="46" cy="65" r="31" />
       <circle cx="54" cy="58" r="6.5" fill="#c6e04f" />
     </g>
+  </>
+);
+
+/** Round specs. The eyes behind them turn to whatever Bip is looking at. */
+const Specs: React.FC<{ look: [x: number, y: number] }> = ({ look: [x, y] }) => (
+  <>
+    <g fill="#fff" stroke="#231a15" strokeWidth="2.6" strokeLinecap="round">
+      <path d="M46.4 52.5q3.6-3 7.2 0M24.5 51l-8.5-2.5M75.5 51l8.5-2.5" fill="none" />
+      <circle cx="35.5" cy="54" r="11" />
+      <circle cx="64.5" cy="54" r="11" />
+    </g>
+    <g
+      fill="#231a15"
+      className="transition-transform duration-300 motion-reduce:transition-none"
+      style={{ transform: `translate(${x}px, ${y}px)` }}
+    >
+      <circle cx="35.5" cy="54" r="5" />
+      <circle cx="64.5" cy="54" r="5" />
+      <g fill="#fff">
+        <circle cx="37" cy="52.3" r="1.5" />
+        <circle cx="66" cy="52.3" r="1.5" />
+      </g>
+    </g>
+    <circle cx="50" cy="76" r="2.6" fill="#231a15" />
   </>
 );
 
@@ -29,9 +53,16 @@ const EarsAndStripes = () => (
 );
 
 /** Bip, or with a cap the colleague at the door. The same drawings as in the app. */
-export const Chipmunk: React.FC<{ mood: Mood; hasCap?: boolean; className?: string }> = ({
+export const Chipmunk: React.FC<{
+  mood: Mood;
+  hasCap?: boolean;
+  /** Where a curious Bip looks, up to 4 to each side. */
+  look?: [x: number, y: number];
+  className?: string;
+}> = ({
   mood,
   hasCap,
+  look = [0, 0],
   className,
 }) => (
   <svg viewBox={hasCap ? '2 -8 96 98' : '2 11 96 79'} className={className} aria-hidden="true">
@@ -46,7 +77,7 @@ export const Chipmunk: React.FC<{ mood: Mood; hasCap?: boolean; className?: stri
         <circle cx="64" cy="55" r="4.5" />
         <circle cx="50" cy="76" r="2.6" />
       </g>
-    ) : (
+    ) : mood === 'curious' ? null : (
       <path
         d="M30.5 56.5q5.5-6 11 0M58.5 56.5q5.5-6 11 0"
         fill="none"
@@ -66,6 +97,7 @@ export const Chipmunk: React.FC<{ mood: Mood; hasCap?: boolean; className?: stri
       strokeWidth="2"
       strokeLinejoin="round"
     />
+    {mood === 'curious' && <Specs look={look} />}
     {mood === 'singing' && (
       <>
         <ellipse cx="50" cy="77" rx="6.5" ry="7" fill="#231a15" />

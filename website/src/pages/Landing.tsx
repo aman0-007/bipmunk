@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import {
   AudioLines,
   ChartColumn,
-  ChevronDown,
   DoorOpen,
   LucideIcon,
   QrCode,
@@ -34,6 +33,7 @@ import { Wordmark } from '../components/brand';
 import { DoorDemo } from '../components/DoorDemo';
 import { DownloadButton } from '../components/DownloadButton';
 import { FeedBip } from '../components/FeedBip';
+import { Questions } from '../components/Questions';
 import { Steps } from '../components/Steps';
 import { buttonClass } from '../components/ui';
 import { useRelease } from '../hooks/useRelease';
@@ -102,35 +102,6 @@ const FOR_STORES: Stop[] = [
     text: 'See today, the last 7 days and what needs a look, on your phone or the web.',
     screen: { light: dashboard, dark: dashboardDark, alt: 'The dashboard with the sales of today and a chart of the last 7 days' },
     mood: 'happy',
-  },
-];
-
-const QUESTIONS = [
-  {
-    question: 'Do I need an account?',
-    answer: 'Yes. An email and a password are enough. It keeps your receipts and exit passes yours.',
-  },
-  {
-    question: 'What if a barcode does not scan?',
-    answer: 'Turn on the light, or type the number printed under the black lines.',
-  },
-  {
-    question: 'How do I pay?',
-    answer: 'In the app, when you are done. Payments are in test mode for now, so no real money moves.',
-  },
-  {
-    question: 'What happens at the door?',
-    answer:
-      'Staff scan the code on your phone, or their phone hears yours. It shows them that you paid, and you can go.',
-  },
-  {
-    question: 'Does the app record me?',
-    answer:
-      'No. The microphone is only on while you send a pass by sound, to hear the door answer. Nothing is recorded, and the QR code works without it.',
-  },
-  {
-    question: 'Is there an iPhone app?',
-    answer: 'Not in the App Store yet. The Android app comes first, for Android 8 or newer.',
   },
 ];
 
@@ -235,21 +206,7 @@ export const Landing: React.FC = () => {
         </section>
 
         <section id="questions" className={SECTION}>
-          <Heading>Questions</Heading>
-          <div className="mt-6 max-w-3xl">
-            {QUESTIONS.map(({ question, answer }) => (
-              <details key={question} name="questions" className="group border-b border-line">
-                <summary className="flex min-h-16 list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-                  {question}
-                  <ChevronDown
-                    className="size-5 shrink-0 transition-transform group-open:rotate-180"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <p className="max-w-2xl pb-5 text-muted">{answer}</p>
-              </details>
-            ))}
-          </div>
+          <Questions />
         </section>
 
         <section
