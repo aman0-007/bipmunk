@@ -16,9 +16,44 @@ class FakeStore {
     'staff@example.com': ('password1', 'Staff'),
   };
   final products = {
-    '123456789012': {'id': 'p1', 'name': 'Fuji apples', 'price': 4.99},
-    '987654321098': {'id': 'p2', 'name': 'Whole milk', 'price': 3.49},
+    '123456789012': _product(
+      'p1',
+      '123456789012',
+      'Fuji apples',
+      4.99,
+      'Fruit and vegetables',
+      120,
+    ),
+    '987654321098': _product('p2', '987654321098', 'Whole milk', 3.49, 'Dairy', 4),
   };
+
+  static Map<String, dynamic> _product(
+    String id,
+    String barcode,
+    String name,
+    double price,
+    String category,
+    int stock,
+  ) => {
+    'id': id,
+    'barcode': barcode,
+    'name': name,
+    'price': price,
+    'category': category,
+    'stockQuantity': stock,
+    'isActive': true,
+    'updatedAt': '2026-01-05T09:30:00Z',
+  };
+
+  /// Adds more products, enough for several pages.
+  void addProducts(int count) {
+    for (var i = 1; i <= count; i++) {
+      final barcode = '20000${'$i'.padLeft(7, '0')}';
+      final name = 'Rice number ${'$i'.padLeft(3, '0')}';
+      products[barcode] = _product('r$i', barcode, name, 50, 'Rice and grains', 40);
+    }
+  }
+
   final orders = <Map<String, dynamic>>[];
 
   /// Adds an order that someone has paid, and returns its id.
@@ -100,6 +135,22 @@ class FakeStore {
             : problem(401, 'Current password is incorrect.');
       case 'POST /auth/logout-all' || 'DELETE /users/me':
         return http.Response('', 204);
+      case 'GET /products':
+        final query = request.url.queryParameters;
+        final search = (query['search'] ?? '').toLowerCase();
+        final found = [
+          for (final product in products.values)
+            if ('${product['name']} ${product['barcode']} ${product['category']}'
+                .toLowerCase()
+                .contains(search))
+              product,
+        ]..sort((a, b) => (a['name'] as String).compareTo(b['name'] as String));
+        final size = int.parse(query['pageSize']!);
+        final end = int.parse(query['page']!) * size;
+        return ok({
+          'items': found.skip(end - size).take(size).toList(),
+          'hasNextPage': end < found.length,
+        });
       case 'GET /orders':
         return ok({'items': orders.reversed.toList(), 'hasNextPage': false});
       case 'POST /orders':

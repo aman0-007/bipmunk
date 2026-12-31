@@ -31,6 +31,31 @@ class Product {
   Map<String, dynamic> toJson() => {'id': id, 'name': name, 'price': cents / 100};
 }
 
+/// A product as the staff see it, with what shoppers do not need.
+class StockItem {
+  StockItem.fromJson(Map<String, dynamic> json)
+    : barcode = json['barcode'] as String,
+      name = json['name'] as String,
+      category = json['category'] as String,
+      cents = _cents(json['price']),
+      stock = json['stockQuantity'] as int,
+      isActive = json['isActive'] as bool,
+      updatedAt = _date(json['updatedAt'])!;
+
+  final String barcode;
+  final String name;
+  final String category;
+  final int cents;
+  final int stock;
+
+  /// Whether shoppers can buy it.
+  final bool isActive;
+  final DateTime updatedAt;
+
+  /// The same limit as in the website's admin pages.
+  bool get isLow => stock < 10;
+}
+
 class OrderItem {
   OrderItem.fromJson(Map<String, dynamic> json)
     : name = json['productName'] as String,

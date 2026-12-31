@@ -74,15 +74,16 @@ class _DoorPageState extends State<DoorPage> {
       footer: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            'Hold the shopper’s pass inside the frame.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: context.colors.onSurfaceVariant),
-          ),
-          if (hasSound) ...[
-            const SizedBox(height: 12),
-            AppButton('Listen instead', look: Look.dark, onPressed: _listen),
+          // With large text, the camera needs the room more.
+          if (MediaQuery.textScalerOf(context).scale(1) < 1.5) ...[
+            Text(
+              'Hold the shopper’s pass inside the frame.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: context.colors.onSurfaceVariant),
+            ),
+            if (hasSound) const SizedBox(height: 12),
           ],
+          if (hasSound) AppButton('Listen instead', look: Look.dark, onPressed: _listen),
         ],
       ),
       child: CameraView(

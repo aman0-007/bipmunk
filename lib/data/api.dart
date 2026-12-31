@@ -143,6 +143,32 @@ class Api {
     );
   }
 
+  /// Staff only. One page of products by name, and whether there are more. The search covers the
+  /// name, the barcode and the category. Only admins get products that are off sale.
+  Future<(List<StockItem>, bool)> getProducts({String search = '', int page = 1}) async {
+    final query = Uri(
+      queryParameters: {
+        'page': '$page',
+        'pageSize': '30',
+        'includeInactive': 'true',
+        if (search.isNotEmpty) 'search': search,
+      },
+    ).query;
+    final result = await _send('GET', '/products?$query') as Map<String, dynamic>;
+    return (
+      [
+        for (final item in result['items'] as List)
+          StockItem.fromJson(item as Map<String, dynamic>),
+      ],
+      result['hasNextPage'] == true,
+    );
+  }
+
+  /// Staff only. The details of one product.
+  Future<StockItem> getStockItem(String barcode) async => StockItem.fromJson(
+    await _send('GET', '/products/${Uri.encodeComponent(barcode)}') as Map<String, dynamic>,
+  );
+
   /// Every order that was paid for, newest first.
   Future<List<Order>> getReceipts() async {
     final receipts = <Order>[];

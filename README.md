@@ -100,6 +100,7 @@ seen one stand in line.
 **For the store**
 
 - **Door check:** staff scan passes, or listen for one after another. Each pass works once
+- **Products:** staff look up any product, with its picture, price, stock and a barcode to scan
 - **Stock, orders, people and activity** in the website's admin pages, with refunds
 - **Password reset** by email
 
@@ -263,7 +264,7 @@ The API has [its own repository](https://github.com/aman0-007/bipmunk_api).
 ## Good to know
 
 - **No real money moves yet.** Payments go through the API's test provider.
-- **Staff and admins cannot shop.** They get the door check in the same app.
+- **Staff and admins cannot shop.** They get the door check and the products in the same app.
 - **Sound is new.** Keep the QR code ready.
 
 ## Contributing

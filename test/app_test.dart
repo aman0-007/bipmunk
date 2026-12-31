@@ -1,5 +1,7 @@
+import 'package:barcode_widget/barcode_widget.dart';
 import 'package:bipmunk/data/api.dart';
 import 'package:bipmunk/data/models.dart';
+import 'package:bipmunk/pages/door.dart';
 import 'package:bipmunk/ui/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -295,7 +297,7 @@ void main() {
     for (final page in ['/scan', '/bag', '/pay', '/receipts/$orderId', '/pass/$orderId']) {
       await tester.pumpWidget(const SizedBox());
       await open(tester, app, start: page);
-      expect(find.text('Door check'), findsOne, reason: page);
+      expect(find.byType(DoorPage), findsOne, reason: page);
     }
     app.bag.add(milk);
     await expectLater(app.bag.pay(349), throwsA(isA<ApiException>()));
@@ -311,6 +313,64 @@ void main() {
     await open(tester, app, start: '/door');
     expect(find.text('Door check'), findsNothing);
     expect(find.text('Receipts'), findsOne);
+  });
+
+  testWidgets('staff look through the products and open one', (tester) async {
+    final app = await TestApp.create(signedInAs: 'staff@example.com');
+    app.store.addProducts(70);
+    await open(tester, app);
+    await press(tester, 'Products');
+    expect(find.text('Fuji apples'), findsOne);
+    expect(find.text('120 left'), findsOne);
+    expect(app.store.calls('GET /products'), 1);
+
+    // Scrolling loads the rest.
+    await tester.scrollUntilVisible(
+      find.text('Whole milk'),
+      600,
+      scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)),
+      maxScrolls: 100,
+    );
+    expect(app.store.calls('GET /products'), 3);
+
+    await tester.enterText(find.byType(TextField), 'milk');
+    await settle(tester);
+    expect(find.textContaining('Rice number'), findsNothing);
+    expect(find.text('4 left'), findsOne);
+    await press(tester, 'Whole milk');
+    expect(find.byType(BarcodeWidget), findsOne);
+    expect(find.text('987654321098'), findsOne);
+    expect(find.text('₹3.49'), findsOne);
+    expect(find.text('Dairy'), findsOne);
+
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester);
+    await tester.enterText(find.byType(TextField), 'nothing like this');
+    await settle(tester);
+    expect(find.text('No match'), findsOne);
+    await tester.tap(find.byTooltip('Clear search'));
+    await settle(tester);
+    expect(find.text('Fuji apples'), findsOne);
+  });
+
+  testWidgets('a failed page of products can be loaded again', (tester) async {
+    final app = await TestApp.create(signedInAs: 'staff@example.com');
+    app.store.onCall = (_) => throw http.ClientException('offline');
+    await open(tester, app, start: '/products');
+    expect(find.text('That did not load'), findsOne);
+    app.store.onCall = null;
+    await press(tester, 'Try again');
+    expect(find.text('Fuji apples'), findsOne);
+  });
+
+  testWidgets('shoppers cannot open the product details', (tester) async {
+    final app = await TestApp.create(signedInAs: 'shopper@example.com');
+    for (final page in ['/products', '/products/987654321098']) {
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, app, start: page);
+      expect(find.text('4 left'), findsNothing, reason: page);
+      expect(find.text('Receipts'), findsOne, reason: page);
+    }
   });
 
   testWidgets('deleting the account asks first and then signs out', (tester) async {
@@ -374,7 +434,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     final staff = await TestApp.create(signedInAs: 'staff@example.com');
-    for (final page in ['/door', '/account']) {
+    for (final page in ['/door', '/products', '/products/987654321098', '/account']) {
       await tester.pumpWidget(const SizedBox());
       await open(tester, staff, start: page, text: 2);
       expect(tester.takeException(), isNull, reason: page);

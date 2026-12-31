@@ -11,6 +11,7 @@ import 'pages/bag.dart';
 import 'pages/door.dart';
 import 'pages/pass.dart';
 import 'pages/pay.dart';
+import 'pages/products.dart';
 import 'pages/receipts.dart';
 import 'pages/scan.dart';
 import 'pages/tabs.dart';
@@ -52,7 +53,10 @@ class _BipmunkAppState extends State<BipmunkApp> {
   static const _signedOutPages = {'/', '/login', '/register', '/forgot-password'};
 
   /// Staff and admins check passes; only shoppers can shop. The API has the same rule.
-  static const _staffPages = {'/door', '/account', '/account/password'};
+  static const _staffPages = {'/door', '/products', '/account', '/account/password'};
+
+  static bool _isForStaff(String path) =>
+      _staffPages.contains(path) || path.startsWith('/products/');
 
   late final _router = GoRouter(
     initialLocation: widget.start,
@@ -78,6 +82,8 @@ class _BipmunkAppState extends State<BipmunkApp> {
             ('/scan', ScanPage()),
             ('/bag', BagPage()),
             ('/receipts', ReceiptsPage()),
+            ('/door', DoorPage()),
+            ('/products', ProductsPage()),
           ])
             GoRoute(
               path: path,
@@ -96,7 +102,10 @@ class _BipmunkAppState extends State<BipmunkApp> {
       ),
       GoRoute(path: '/account', builder: (_, _) => const AccountPage()),
       GoRoute(path: '/account/password', builder: (_, _) => const ChangePasswordPage()),
-      GoRoute(path: '/door', builder: (_, _) => const DoorPage()),
+      GoRoute(
+        path: '/products/:barcode',
+        builder: (_, state) => ProductPage(barcode: state.pathParameters['barcode']!),
+      ),
     ],
     errorBuilder: (context, _) => AppPage(
       child: Message(
@@ -118,8 +127,8 @@ class _BipmunkAppState extends State<BipmunkApp> {
     if (path == '/reset-password') return null;
     if (user == null) return _signedOutPages.contains(path) ? null : '/login';
     final isAllowed = user.isStaff
-        ? _staffPages.contains(path)
-        : path != '/door' && !_signedOutPages.contains(path);
+        ? _isForStaff(path)
+        : path != '/door' && !path.startsWith('/products') && !_signedOutPages.contains(path);
     return isAllowed ? null : homeOf(user);
   }
 

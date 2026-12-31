@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../ui/theme.dart';
 
-/// The three shopper pages, with their tabs along the bottom.
+/// The main pages for shoppers or for staff, with their tabs along the bottom.
 class TabsPage extends StatelessWidget {
   const TabsPage({super.key, required this.path, required this.child});
 
@@ -29,14 +29,19 @@ class TabsPage extends StatelessWidget {
               final count = context.bag.count;
               return Row(
                 children: [
-                  _tab(context, '/scan', LucideIcons.scanBarcode, 'Scan'),
-                  _tab(
-                    context,
-                    '/bag',
-                    LucideIcons.shoppingBag,
-                    count == 0 ? 'Bag' : 'Bag ($count)',
-                  ),
-                  _tab(context, '/receipts', LucideIcons.receiptText, 'Receipts'),
+                  if (path == '/door' || path == '/products') ...[
+                    _tab(context, '/door', LucideIcons.scanQrCode, 'Door check'),
+                    _tab(context, '/products', LucideIcons.package, 'Products'),
+                  ] else ...[
+                    _tab(context, '/scan', LucideIcons.scanBarcode, 'Scan'),
+                    _tab(
+                      context,
+                      '/bag',
+                      LucideIcons.shoppingBag,
+                      count == 0 ? 'Bag' : 'Bag ($count)',
+                    ),
+                    _tab(context, '/receipts', LucideIcons.receiptText, 'Receipts'),
+                  ],
                 ],
               );
             },
