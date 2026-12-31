@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../data/models.dart';
 import '../format.dart';
+import '../ui/brand.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -100,12 +101,25 @@ class ReceiptPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppPage(
     title: 'Receipt',
+    end: const Padding(padding: EdgeInsets.only(right: 12), child: AppIcon(size: 40)),
     onBack: () => context.canPop() ? context.pop() : context.go('/receipts'),
     child: Loader(
       load: () => context.api.getOrder(orderId),
       builder: (context, order, _) => Column(
         children: [
-          Expanded(child: _details(context, order)),
+          Expanded(
+            child: Stack(
+              children: [
+                // Bip as a watermark, faint enough to read over.
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: Center(child: Opacity(opacity: 0.1, child: Bip(size: 280))),
+                  ),
+                ),
+                _details(context, order),
+              ],
+            ),
+          ),
           if (order.canShowPass)
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 12, 24, 20),

@@ -15,8 +15,8 @@ import {
 } from 'lucide-react';
 import QRCode from 'qrcode';
 import { Wordmark } from '../components/brand';
-import { Demo } from '../components/Demo';
 import { DownloadButton } from '../components/DownloadButton';
+import { FeedBip } from '../components/FeedBip';
 import { useRelease } from '../hooks/useRelease';
 
 interface Point {
@@ -143,7 +143,7 @@ export const Landing: React.FC = () => {
             </p>
             <DownloadButton release={release} />
           </div>
-          <Demo />
+          <FeedBip />
         </section>
 
         <section id="how" className={SECTION}>

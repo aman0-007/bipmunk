@@ -44,7 +44,7 @@ class _IconPainter extends CustomPainter {
   bool shouldRepaint(_IconPainter oldDelegate) => false;
 }
 
-/// Bip the chipmunk, kept for rare moments: an empty bag and a paid one.
+/// Bip the chipmunk, kept for rare moments: an empty bag, a paid one and the back of a receipt.
 class Bip extends StatelessWidget {
   const Bip({super.key, required this.size});
 

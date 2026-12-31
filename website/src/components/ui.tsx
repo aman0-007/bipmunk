@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link, LinkProps } from 'react-router-dom';
-import { Eye, EyeOff, LoaderCircle, Minus, Plus, X } from 'lucide-react';
+import { Eye, EyeOff, LoaderCircle, X } from 'lucide-react';
 
 type Look = 'main' | 'dark' | 'quiet' | 'danger';
 
@@ -53,24 +53,6 @@ export const IconButton: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }
 > = ({ label, className = '', ...props }) => (
   <button type="button" aria-label={label} className={`${ICON_BUTTON} ${className}`} {...props} />
-);
-
-export const Stepper: React.FC<{
-  name: string;
-  quantity: number;
-  onChange: (quantity: number) => void;
-}> = ({ name, quantity, onChange }) => (
-  <div className="-mr-3.5 flex shrink-0 items-center">
-    <IconButton label={`One less ${name}`} onClick={() => onChange(quantity - 1)}>
-      <Minus className="size-5" />
-    </IconButton>
-    <span className="min-w-6 text-center font-semibold" aria-live="polite">
-      {quantity}
-    </span>
-    <IconButton label={`One more ${name}`} onClick={() => onChange(quantity + 1)}>
-      <Plus className="size-5" />
-    </IconButton>
-  </div>
 );
 
 interface FieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
