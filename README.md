@@ -216,7 +216,7 @@ release. **Keep a copy of that folder.** Phones only accept an update signed wit
 | --- | --- | --- |
 | Secret | `ANDROID_KEYSTORE` | The key, as base64 |
 | Secret | `ANDROID_KEYSTORE_PASSWORD` | Its password |
-| Variable | `API_URL` | Address of your API, with https |
+| Variable | `API_URL` | Address of your API, with https. `https://api.bipmunk.sai9.tech` if left out |
 | Variable | `TAX_RATE` | Only if you use it |
 
 Without `gh`, the script says where to paste them. Until they are set, no release is made and the website

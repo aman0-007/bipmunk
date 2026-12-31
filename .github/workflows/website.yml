@@ -59,7 +59,7 @@ jobs:
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           SITE_URL: ${{ steps.pages.outputs.base_url }}
-          VITE_API_BASE_URL: ${{ vars.API_URL }}
+          VITE_API_BASE_URL: ${{ vars.API_URL || 'https://api.bipmunk.sai9.tech' }}
           VITE_APP_REPO: ${{ github.repository }}
         run: |
           npm ci
