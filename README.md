@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>Shop without the till.</strong><br>
-  Scan as you shop, pay on your phone and show a pass at the door. Or let your phone sing it.
+  Scan as you shop, pay on your phone and show a pass at the door.
 </p>
 
 <p align="center">
@@ -41,13 +41,6 @@
 Bip is the chipmunk in the pictures. Chipmunks carry their shopping in their cheeks, and nobody has ever
 seen one stand in line.
 
-## Leave with a song
-
-<p align="center">
-  <img src="docs/images/door.gif" alt="On the website, Bip moves to the door and sings. The door hears the pass, shows a tick and the receipt prints. The second time the same pass is refused." width="100%">
-</p>
-<p align="center"><sub>The website lets you try it. The same pass works once, and never again.</sub></p>
-
 ## On your phone
 
 <table>
@@ -65,8 +58,48 @@ seen one stand in line.
   </tr>
 </table>
 
+## At the door
+
+Staff check each pass in the same app. There are two ways, and every pass works only once.
+
+### 1. Scan the QR code
+
+The shopper shows the pass and the door phone scans it.
+
+<p align="center">
+  <img src="docs/images/door-scan.gif" alt="Two phones. The shopper's phone shows the exit pass as a QR code. The door phone sees it with its camera and says: Let them go, paid, 3 things, 95 rupees." width="80%">
+</p>
+
+### 2. Listen for the sound
+
+The shopper's phone sings the pass and the door phone hears it. Good for a queue, because the door phone
+keeps listening for the next one.
+
+<p align="center">
+  <img src="docs/images/door-sound.gif" alt="Two phones. The door phone listens while the shopper's phone sings the pass. Then the door phone says Let them go, and the shopper's phone says You can go." width="80%">
+</p>
+
+If neither works, staff can type the code.
+
+## For the store
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/images/dashboard.png" alt="The dashboard: sales today, a chart of the last 7 days and what needs a look"></td>
+    <td width="25%"><img src="docs/images/orders.png" alt="All orders, with filters for paid, not paid and refunded"></td>
+    <td width="25%"><img src="docs/images/products.png" alt="The products, each with a picture, barcode, price and what is left"></td>
+    <td width="25%"><img src="docs/images/product.png" alt="One product with its picture, price, barcode and stock"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Sales</strong></td>
+    <td align="center"><strong>Orders</strong></td>
+    <td align="center"><strong>Products</strong></td>
+    <td align="center"><strong>One product</strong></td>
+  </tr>
+</table>
+
 <details>
-<summary><strong>See more screens</strong></summary>
+<summary><strong>See the dark theme and the website</strong></summary>
 <br>
 <table>
   <tr>
@@ -84,7 +117,7 @@ seen one stand in line.
 
 ## Contents
 
-[Features](#features) · [How it works](#how-it-works) · [Get started](#get-started) · [Settings](#settings) · [Passes by sound](#passes-by-sound) · [Releasing](#releasing) · [Project layout](#project-layout) · [Good to know](#good-to-know) · [Contributing](#contributing) · [Licence](#licence)
+[Features](#features) · [How it works](#how-it-works) · [Who can do what](#who-can-do-what) · [Get started](#get-started) · [Settings](#settings) · [Passes by sound](#passes-by-sound) · [Releasing](#releasing) · [Project layout](#project-layout) · [Good to know](#good-to-know) · [Contributing](#contributing) · [Licence](#licence)
 
 ## Features
 
@@ -99,11 +132,15 @@ seen one stand in line.
 
 **For the store**
 
-- **Door check:** staff scan passes, or listen for one after another. Each pass works once
-- **Products:** staff look up any product, with its picture (drawn by the API), price, stock and a barcode to scan
-- **Admin:** a dashboard with the sales of the week and what runs low, products to add, change and
-  remove, orders with refunds, people and activity, in the app and on the website
-- **Password reset** by email
+- **Door check** by QR code, by sound or by typing the code
+- **Dashboard** with today's sales, the last 7 days and what runs low
+- **Products** to add, change and remove, each with a picture that the API draws and a barcode to scan
+- **Orders** with refunds, **people** and their roles, and an **activity** list of who did what
+- All of it in the app, and everything but the door check on the website too
+
+**For everyone**
+
+- **Password reset** by email, and signing out of every phone at once
 
 ## How it works
 
@@ -119,6 +156,21 @@ flowchart LR
 The door phone never decides by itself. The API checks that the order is paid and that the pass was not
 used before.
 
+## Who can do what
+
+| | Shop and pay | Check passes | Look up products | Run the store |
+| --- | :---: | :---: | :---: | :---: |
+| **Shopper** | ✓ | | | |
+| **Staff** | | ✓ | ✓ | |
+| **Admin** | | ✓ | ✓ | ✓ |
+
+Everyone uses the same app and the same sign-in page. The app opens what fits the account.
+
+- **Shopper:** create an account in the app.
+- **Staff:** create an account in the app. Then an admin opens **Dashboard**, **People** and makes them staff.
+- **Admin:** sign in with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` from the API's `.env`. The same
+  account works on the website, at [`/admin`](https://aman0-007.github.io/bipmunk/admin).
+
 ## Get started
 
 You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or newer, Node.js 20 or newer and
@@ -133,6 +185,9 @@ cp .env.example .env        # fill in the secrets
 docker compose up -d --build
 docker compose --profile seed run --rm seeder
 ```
+
+The last line fills the store with Indian groceries and makes the admin. On a server, one script does all
+of this and adds HTTPS: see [On a server](https://github.com/aman0-007/bipmunk_api#on-a-server).
 
 **2. Run the app**
 
@@ -158,8 +213,8 @@ npm run dev
 It opens on port 3000, under `/proxy/3000/`. For production, run `npm run build` and then
 `NODE_ENV=production npm start`.
 
-The store admin is at `/admin`. Nothing on the page links to it: open the address, or tap the name in the
-footer five times. It is protected by the admin's sign-in, not by being hard to find.
+The admin pages are at `/admin`. No link leads there: open the address, or tap the name in the footer five
+times. The admin's sign-in is what protects them.
 
 ## Settings
 
@@ -265,9 +320,10 @@ The API has [its own repository](https://github.com/aman0-007/bipmunk_api).
 ## Good to know
 
 - **No real money moves yet.** Payments go through the API's test provider.
-- **Staff and admins cannot shop.** Staff get the door check and the products in the
-  same app, and admins get everything for running the store.
+- **Staff and admins cannot shop.** Use another account for that.
 - **Sound is new.** Keep the QR code ready.
+- **The app is for Android.** It is not on Google Play yet, so download it from the
+  [website](https://aman0-007.github.io/bipmunk/#download).
 
 ## Contributing
 
@@ -277,3 +333,15 @@ Bug reports, ideas and fixes are welcome. [How to help](CONTRIBUTING.md).
 
 The code is under the [MIT licence](LICENSE). **The name, the logo and the chipmunks are not part of it**,
 so please use your own in your own app. [What you may do with them](NOTICE.md).
+
+<br>
+
+<p align="center">
+  <a href="https://aman0-007.github.io/bipmunk/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+      <img src="docs/brand/logo.svg" alt="bipmunk" height="56">
+    </picture>
+  </a>
+</p>
+<p align="center"><sub>Scan, pay, walk out.</sub></p>

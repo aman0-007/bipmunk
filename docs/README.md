@@ -53,4 +53,5 @@ Text is set in [Onest](https://fonts.google.com/specimen/Onest), the name in
 
 ## Screens
 
-`images` holds screens of the app in the light and the dark theme, and of the website.
+`images` holds screens of the app in the light and the dark theme, and of the website. `door-scan.gif` and
+`door-sound.gif` show the two ways to check a pass.

@@ -4,8 +4,10 @@ import 'package:bipmunk/data/models.dart';
 import 'package:bipmunk/pages/door.dart';
 import 'package:bipmunk/ui/widgets.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -323,6 +325,11 @@ void main() {
     expect(find.text('Fuji apples'), findsOne);
     expect(find.text('120 left'), findsOne);
     expect(app.store.calls('GET /products'), 1);
+    // The icon is only for pictures that did not load.
+    expect(
+      find.descendant(of: find.byType(ListView), matching: find.byIcon(LucideIcons.package)),
+      findsNothing,
+    );
 
     // Scrolling loads the rest.
     await tester.scrollUntilVisible(
@@ -351,6 +358,17 @@ void main() {
     await tester.tap(find.byTooltip('Clear search'));
     await settle(tester);
     expect(find.text('Fuji apples'), findsOne);
+  });
+
+  testWidgets('a product without its picture shows an icon', (tester) async {
+    svg.cache.clear(); // Earlier tests have loaded them.
+    final app = await TestApp.create(signedInAs: 'staff@example.com');
+    app.store.onCall = (call) => call == 'GET /product-pictures' ? FakeStore.problem(404) : null;
+    await open(tester, app, start: '/products');
+    expect(
+      find.descendant(of: find.byType(ListView), matching: find.byIcon(LucideIcons.package)),
+      findsWidgets,
+    );
   });
 
   testWidgets('a failed page of products can be loaded again', (tester) async {
