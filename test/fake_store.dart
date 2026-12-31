@@ -20,6 +20,18 @@ class FakeStore {
     '987654321098': {'id': 'p2', 'name': 'Whole milk', 'price': 3.49},
   };
   final orders = <Map<String, dynamic>>[];
+
+  /// Adds an order that someone has paid, and returns its id.
+  String addPaidOrder() {
+    final order = _newOrder([
+      {'productId': 'p2', 'quantity': 1},
+    ]);
+    order['status'] = 'Completed';
+    order['paidAt'] = DateTime.now().toUtc().toIso8601String();
+    orders.add(order);
+    return order['id'] as String;
+  }
+
   final _orderByKey = <String, Map<String, dynamic>>{};
 
   /// Every request, for example "POST /orders".
@@ -91,6 +103,7 @@ class FakeStore {
       case 'GET /orders':
         return ok({'items': orders.reversed.toList(), 'hasNextPage': false});
       case 'POST /orders':
+        if (accounts[_email]!.$2 != 'Shopper') return problem(403);
         final order = _orderByKey.putIfAbsent(request.headers['Idempotency-Key']!, () {
           final created = _newOrder(body['items'] as List);
           orders.add(created);

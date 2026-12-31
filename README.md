@@ -8,8 +8,8 @@ landing page and the store admin. Both use the
 
 ## The app
 
-Shoppers scan barcodes, pay, show their exit pass and look back at receipts. Staff scan exit passes
-at the door. Payments go through the API's test provider for now, so no real money moves.
+Shoppers scan barcodes, pay, show their exit pass and look back at receipts. Staff and
+admins check exit passes at the door and cannot shop. Payments go through the API's test provider for now, so no real money moves.
 
 You need [Flutter](https://docs.flutter.dev/get-started/install) 3.50 or newer and the API running.
 
@@ -85,3 +85,6 @@ production, run `npm run build` and then `NODE_ENV=production npm start`.
 
 The store admin is at `/admin`. Nothing on the page links to it: open the address, or tap the name
 in the footer five times. It is protected by the admin's sign-in, not by being hard to find.
+
+Reset emails link to `/reset-password`. They are sent by the API, so set `WEBSITE_URL` and the
+`EMAIL_` values in the API's `.env`.

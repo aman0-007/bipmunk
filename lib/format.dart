@@ -22,4 +22,7 @@ String day(DateTime date, {DateTime? now}) {
   return DateFormat(date.year == today.year ? 'd MMMM' : 'd MMMM y', 'en_US').format(date);
 }
 
+/// The full date, as printed on a receipt.
+String printedDate(DateTime date) => DateFormat('d MMM y, h:mm a', 'en_US').format(date);
+
 String dayAndTime(DateTime date) => '${day(date)}, ${time(date)}';

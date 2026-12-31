@@ -1,3 +1,4 @@
+import 'package:bipmunk/data/api.dart';
 import 'package:bipmunk/data/models.dart';
 import 'package:bipmunk/ui/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -75,6 +76,7 @@ void main() {
 
     await press(tester, 'See receipt');
     expect(find.text(r'2 × $3.49'), findsOne);
+    expect(find.text('Thank you!'), findsOne);
     expect(app.bag.count, 0);
   });
 
@@ -148,8 +150,7 @@ void main() {
 
   testWidgets('staff let a pass through once', (tester) async {
     final app = await TestApp.create(signedInAs: 'staff@example.com');
-    app.bag.add(milk);
-    final order = await app.bag.pay(349);
+    final orderId = app.store.addPaidOrder();
     await open(tester, app);
 
     Future<void> check(String code) async {
@@ -159,15 +160,32 @@ void main() {
       await press(tester, 'Check pass');
     }
 
-    await check('pass-${order.id}');
+    await check('pass-$orderId');
     expect(find.text('Let them go'), findsOne);
     expect(find.text(r'1 thing, $3.49'), findsOne);
     await press(tester, 'Scan next pass');
-    await check('pass-${order.id}');
+    await check('pass-$orderId');
     expect(find.text('Pass already used'), findsOne);
     await press(tester, 'Scan again');
     await check('nonsense');
     expect(find.text('Pass not valid'), findsOne);
+  });
+
+  testWidgets('staff cannot shop', (tester) async {
+    final app = await TestApp.create(signedInAs: 'staff@example.com');
+    final orderId = app.store.addPaidOrder();
+    for (final page in ['/scan', '/bag', '/pay', '/receipts/$orderId', '/pass/$orderId']) {
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, app, start: page);
+      expect(find.text('Door check'), findsOne, reason: page);
+    }
+    app.bag.add(milk);
+    await expectLater(app.bag.pay(349), throwsA(isA<ApiException>()));
+    expect(app.store.orders, hasLength(1));
+
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, app, start: '/account');
+    expect(find.text('Shop'), findsNothing);
   });
 
   testWidgets('shoppers cannot open the door check', (tester) async {
@@ -212,23 +230,28 @@ void main() {
   });
 
   testWidgets('every page fits with large text', (tester) async {
-    final app = await TestApp.create(signedInAs: 'staff@example.com');
-    app.bag.add(milk);
-    final order = await app.bag.pay(349);
+    final app = await TestApp.create(signedInAs: 'shopper@example.com');
+    final orderId = app.store.addPaidOrder();
     app.bag.add(milk);
     for (final page in [
       '/scan',
       '/bag',
       '/pay',
       '/receipts',
-      '/receipts/${order.id}',
-      '/pass/${order.id}',
+      '/receipts/$orderId',
+      '/pass/$orderId',
       '/account',
       '/account/password',
-      '/door',
     ]) {
       await tester.pumpWidget(const SizedBox());
       await open(tester, app, start: page, text: 2);
+      expect(tester.takeException(), isNull, reason: page);
+    }
+
+    final staff = await TestApp.create(signedInAs: 'staff@example.com');
+    for (final page in ['/door', '/account']) {
+      await tester.pumpWidget(const SizedBox());
+      await open(tester, staff, start: page, text: 2);
       expect(tester.takeException(), isNull, reason: page);
     }
   });

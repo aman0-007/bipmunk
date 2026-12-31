@@ -59,10 +59,6 @@ class AccountPage extends StatelessWidget {
             style: TextStyle(color: context.colors.onSurfaceVariant),
           ),
           const SizedBox(height: 16),
-          if (user.isStaff) ...[
-            _Row('Check exit passes', leadsOn: true, onTap: () => context.go('/door')),
-            _Row('Shop', leadsOn: true, onTap: () => context.go('/scan')),
-          ],
           _Row('Change password', leadsOn: true, onTap: () => context.push('/account/password')),
           _Row(
             'Sign out on every device',

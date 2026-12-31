@@ -4,8 +4,10 @@ import { Toaster } from 'sonner';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Loading } from './components/ui';
 import { AuthProvider } from './context/AuthContext';
+import { ForgotPassword } from './pages/ForgotPassword';
 import { Landing } from './pages/Landing';
 import { NotFound } from './pages/NotFound';
+import { ResetPassword } from './pages/ResetPassword';
 
 // Visitors never need the admin pages, so they are loaded only when opened.
 const AdminLayout = lazy(() =>
@@ -30,6 +32,8 @@ export default function App() {
           <Suspense fallback={<Loading />}>
             <Routes>
               <Route path="/" element={<Landing />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<Navigate to="stock" replace />} />
                 <Route path="stock" element={<Stock />} />

@@ -35,3 +35,10 @@ flutter:
           weight: 600
         - asset: assets/fonts/Onest-700.ttf
           weight: 700
+    # Only for the paper receipt
+    - family: IBMPlexMono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-500.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexMono-700.ttf
+          weight: 700

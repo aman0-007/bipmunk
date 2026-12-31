@@ -6,7 +6,7 @@ import { buttonClass } from './ui';
 const APP_ID = 'com.bipmunk.app';
 
 /** Opens the app when it is installed, and otherwise comes back to the download. */
-const openAppUrl = () => {
+export const openAppUrl = () => {
   const fallback = encodeURIComponent(`${window.location.origin}/#download`);
   return `intent://open#Intent;scheme=bipmunk;package=${APP_ID};S.browser_fallback_url=${fallback};end`;
 };

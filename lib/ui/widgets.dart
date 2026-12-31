@@ -425,7 +425,15 @@ class _LoaderState<T> extends State<Loader<T>> {
 
 /// The shape of most pages: a heading, content, and a button that stays at the bottom.
 class AppPage extends StatelessWidget {
-  const AppPage({super.key, this.title, this.onBack, this.end, this.footer, required this.child});
+  const AppPage({
+    super.key,
+    this.title,
+    this.onBack,
+    this.end,
+    this.footer,
+    this.background,
+    required this.child,
+  });
 
   final String? title;
   final VoidCallback? onBack;
@@ -433,10 +441,12 @@ class AppPage extends StatelessWidget {
   /// An icon button at the top right.
   final Widget? end;
   final Widget? footer;
+  final Color? background;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    backgroundColor: background,
     body: SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app.dart';
 import '../data/models.dart';
 import '../format.dart';
-import '../ui/brand.dart';
+import '../ui/paper_receipt.dart';
 import '../ui/theme.dart';
 import '../ui/widgets.dart';
 
@@ -101,23 +101,24 @@ class ReceiptPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AppPage(
     title: 'Receipt',
-    end: const Padding(padding: EdgeInsets.only(right: 12), child: AppIcon(size: 40)),
+    // The paper is white, so it needs something to lie on.
+    background: Theme.of(context).brightness == Brightness.light
+        ? context.colors.outlineVariant
+        : null,
     onBack: () => context.canPop() ? context.pop() : context.go('/receipts'),
     child: Loader(
       load: () => context.api.getOrder(orderId),
       builder: (context, order, _) => Column(
         children: [
           Expanded(
-            child: Stack(
-              children: [
-                // Bip as a watermark, faint enough to read over.
-                const Positioned.fill(
-                  child: IgnorePointer(
-                    child: Center(child: Opacity(opacity: 0.1, child: Bip(size: 280))),
-                  ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: PaperReceipt(order),
                 ),
-                _details(context, order),
-              ],
+              ),
             ),
           ),
           if (order.canShowPass)
@@ -129,52 +130,4 @@ class ReceiptPage extends StatelessWidget {
       ),
     ),
   );
-
-  Widget _details(BuildContext context, Order order) {
-    final quiet = TextStyle(color: context.colors.onSurfaceVariant);
-    final small = context.text.bodySmall!.merge(quiet);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      children: [
-        for (final item in order.items) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.name, style: context.text.titleMedium),
-                      Text('${item.quantity} × ${money(item.unitCents)}', style: small),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Text(money(item.quantity * item.unitCents)),
-              ],
-            ),
-          ),
-          const Divider(),
-        ],
-        const SizedBox(height: 20),
-        SumLine('Subtotal', money(order.subtotalCents), style: quiet),
-        const SizedBox(height: 8),
-        SumLine('Tax', money(order.taxCents), style: quiet),
-        const SizedBox(height: 8),
-        SumLine('Total', money(order.totalCents), style: context.text.headlineSmall),
-        const SizedBox(height: 24),
-        SumLine('Order', order.number, style: small),
-        for (final (label, date) in [
-          ('Paid', order.paidAt),
-          ('Left the store', order.exitedAt),
-          ('Refunded', order.refundedAt),
-        ])
-          if (date != null) ...[
-            const SizedBox(height: 8),
-            SumLine(label, dayAndTime(date), style: small),
-          ],
-      ],
-    );
-  }
 }

@@ -51,6 +51,9 @@ class BipmunkApp extends StatefulWidget {
 class _BipmunkAppState extends State<BipmunkApp> {
   static const _signedOutPages = {'/', '/login', '/register', '/forgot-password'};
 
+  /// Staff and admins check passes; only shoppers can shop. The API has the same rule.
+  static const _staffPages = {'/door', '/account', '/account/password'};
+
   late final _router = GoRouter(
     initialLocation: widget.start,
     // Signing in or out, also when a session ends by itself, moves to the right page.
@@ -114,8 +117,10 @@ class _BipmunkAppState extends State<BipmunkApp> {
     final path = state.uri.path;
     if (path == '/reset-password') return null;
     if (user == null) return _signedOutPages.contains(path) ? null : '/login';
-    if (_signedOutPages.contains(path) || (path == '/door' && !user.isStaff)) return homeOf(user);
-    return null;
+    final isAllowed = user.isStaff
+        ? _staffPages.contains(path)
+        : path != '/door' && !_signedOutPages.contains(path);
+    return isAllowed ? null : homeOf(user);
   }
 
   @override

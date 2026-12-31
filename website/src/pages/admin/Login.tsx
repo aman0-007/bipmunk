@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { AppIcon } from '../../components/brand';
-import { Button, ErrorNote, Field, PasswordField } from '../../components/ui';
+import { Link } from 'react-router-dom';
+import { AuthPage } from '../../components/AuthPage';
+import { Button, buttonClass, ErrorNote, Field, PasswordField } from '../../components/ui';
 import { useAction } from '../../hooks/useAction';
-import { usePageTitle } from '../../hooks/usePageTitle';
 import { getSession, getUserFromToken, loginUser, logoutUser } from '../../services/api';
 
 export const Login: React.FC = () => {
-  usePageTitle('Admin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const { isBusy, error, run } = useAction();
@@ -24,9 +23,7 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-10">
-      <AppIcon size={64} />
-      <h1 className="mt-6 mb-6">Store admin</h1>
+    <AuthPage title="Store admin">
       <form onSubmit={submit} className="grid gap-5">
         <Field
           label="Email"
@@ -45,7 +42,10 @@ export const Login: React.FC = () => {
         <Button type="submit" isBusy={isBusy}>
           Sign in
         </Button>
+        <Link to="/forgot-password" className={buttonClass('quiet', 'w-full')}>
+          Forgot your password?
+        </Link>
       </form>
-    </main>
+    </AuthPage>
   );
 };
